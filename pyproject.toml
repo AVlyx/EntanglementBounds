@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "entanglement-bounds"
+version = "0.1.0"
+description = "Converging SDP lower bounds on entanglement measures of mixed states, from Schur-Weyl duality"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Anton Van Cleemput" }]
+keywords = ["entanglement", "convex roof", "semidefinite programming", "Schur-Weyl duality", "quantum information"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Physics",
+  "Intended Audience :: Science/Research",
+]
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "cvxpy>=1.5",
+  "qics>=1.1",
+  "schur-weyl>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+docs = ["zensical", "mkdocstrings-python"]
+
+[project.urls]
+Homepage = "https://github.com/AVlyx/EntanglementBounds"
+Documentation = "https://avlyx.github.io/EntanglementBounds/"
+Paper = "https://arxiv.org/abs/2610.37785"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/entanglement_bounds"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-m 'not slow'"
+markers = ["slow: takes minutes; run with -m slow (or -m '' for everything)"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+# Math names (O, l) are clearer than their spelled-out versions; zip(strict=) adds noise.
+ignore = ["E741", "B905"]

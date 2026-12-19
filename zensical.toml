@@ -1,0 +1,134 @@
+[project]
+site_name = "entanglement-bounds"
+site_url = "https://avlyx.github.io/EntanglementBounds/"
+site_description = "Converging SDP lower bounds on entanglement measures of mixed states, from Schur–Weyl duality."
+site_author = "Anton Van Cleemput"
+copyright = "Copyright &copy; 2026 Anton Van Cleemput — released under the <a href=\"https://github.com/AVlyx/EntanglementBounds/blob/main/LICENSE\">MIT License</a>"
+
+repo_url = "https://github.com/AVlyx/EntanglementBounds"
+repo_name = "AVlyx/EntanglementBounds"
+edit_uri = "edit/main/docs/"
+
+nav = [
+  { "Introduction" = "index.md" },
+  { "Getting started" = "getting-started.md" },
+  { "Guide" = [
+    { "Polynomials of the spectrum" = "guide/polynomials.md" },
+    { "The SDP hierarchy" = "guide/hierarchy.md" },
+    { "Non-polynomial measures" = "guide/nonpolynomial.md" },
+    { "Schmidt number" = "guide/schmidt-number.md" },
+    { "Solvers and performance" = "guide/solvers.md" },
+  ] },
+  { "API reference" = [
+    { "Overview" = "reference/index.md" },
+    { "Polynomials" = "reference/polynomials.md" },
+    { "Relaxation" = "reference/relaxation.md" },
+    { "Non-polynomial bounds" = "reference/spectral.md" },
+    { "Spectral functions" = "reference/functions.md" },
+    { "Solvers" = "reference/solvers.md" },
+  ] },
+  { "Citing" = "citing.md" },
+  { "License" = "license.md" },
+]
+
+extra_css = [
+  "https://unpkg.com/katex@0.16.22/dist/katex.min.css",
+]
+extra_javascript = [
+  "javascripts/katex.js",
+  "https://unpkg.com/katex@0.16.22/dist/katex.min.js",
+  "https://unpkg.com/katex@0.16.22/dist/contrib/auto-render.min.js",
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.code.select",
+  "content.footnote.tooltips",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/AVlyx/EntanglementBounds"
+
+[[project.extra.social]]
+icon = "simple/arxiv"
+link = "https://arxiv.org/abs/2610.37785"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.arithmatex.generic = true
+pymdownx.betterem = {}
+pymdownx.caret = {}
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.mark = {}
+pymdownx.smartsymbols = {}
+# The license page pulls in LICENSE from the repository root.
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true
+pymdownx.tilde = {}
+
+# The API reference is rendered from the docstrings in src/ by static analysis,
+# so building the docs does not need the package (or a solver) installed.
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
+heading_level = 2
+members_order = "source"
+separate_signature = true
+show_root_heading = false
+show_root_toc_entry = false
+show_signature_annotations = true
+show_source = true
+filters = ["!^_"]
+
+[project.plugins.mkdocstrings.handlers.python.options.docstring_options]
+returns_named_value = false
