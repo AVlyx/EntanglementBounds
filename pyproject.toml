@@ -22,7 +22,7 @@ dependencies = [
   "scipy>=1.10",
   "cvxpy>=1.5",
   "qics>=1.1",
-  "schur-weyl>=1.0",
+  "schur-weyl>=1.1.1",
 ]
 
 [project.optional-dependencies]

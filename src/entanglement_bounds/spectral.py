@@ -41,9 +41,8 @@ from typing import Any
 import cvxpy as cp
 import numpy as np
 import scipy.optimize
-from schur_weyl import partitions
+from schur_weyl import SymmetricPolynomial, partitions, schur_polynomials
 
-from .polynomials import SchurPolynomial, schur_values
 from .relaxation import Cut, Relaxation
 from .solvers import default_solver
 
@@ -58,7 +57,7 @@ class SpectralBound:
     """The optimal value of the SDP on the final set of points."""
     excess: float
     r"""$\max(0, \max_\alpha P(\alpha) - F(\alpha))$ over the final search."""
-    polynomial: SchurPolynomial
+    polynomial: SymmetricPolynomial
     r"""The optimal polynomial $P \le F + $ ``excess``, homogeneous of degree $n$ in the Schur basis."""
     rounds: int
     """The number of SDPs solved."""
@@ -147,13 +146,13 @@ def spectral_lower_bound(
     while rounds < max_rounds:
         rounds += 1
         y = cp.Variable(len(points), nonneg=True)
-        match = schur_values(lams, points).T @ y == mu
+        match = schur_polynomials(lams, points).T @ y == mu
         problem = cp.Problem(cp.Minimize(values @ y), R.constraints + [match])
         problem.solve(solver=solver, **solver_options)
         if problem.status not in (cp.OPTIMAL, cp.OPTIMAL_INACCURATE):
             raise RuntimeError(f"the SDP finished with status {problem.status!r}.")
         # Stationarity in y: F(alpha_g) + sum_lam nu_lam s_lam(alpha_g) >= 0, so P = -nu.
-        P = SchurPolynomial(dict(zip(lams, -np.asarray(match.dual_value, dtype=float))))
+        P = SymmetricPolynomial(dict(zip(lams, (-np.asarray(match.dual_value, dtype=float)).tolist())))
         new = _largest_excess(P, F, rA, rng, samples, points)
         new = new[new[:, -1] > tol * scale]
         if len(new) == 0:

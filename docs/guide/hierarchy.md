@@ -40,7 +40,7 @@ yourself to solve several problems on the same state, to inspect it, or to exten
 
 ```python
 import numpy as np
-from entanglement_bounds import Relaxation, SchurPolynomial, linear_entropy
+from entanglement_bounds import Relaxation, SymmetricPolynomial, linear_entropy
 
 bell = np.array([1, 0, 0, 1]) / np.sqrt(2)
 rho = 0.8 * np.outer(bell, bell) + 0.2 * np.eye(4) / 4
@@ -55,7 +55,7 @@ result.value       # 0.24499999...
 result.status      # 'optimal'
 result.problem     # the cvxpy problem, with solver statistics
 
-relaxation.minimize(SchurPolynomial.schur((2, 2))).value   # another polynomial, same SDP
+relaxation.minimize(SymmetricPolynomial.schur((2, 2))).value   # another polynomial, same SDP
 relaxation.maximize(linear_entropy()).value                # an upper bound on the *largest* average
 ```
 

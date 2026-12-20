@@ -32,7 +32,7 @@ theory comes from [schur-weyl](https://github.com/AVlyx/schur-weyl).
 pip install git+https://github.com/AVlyx/EntanglementBounds
 ```
 
-Python ≥ 3.10. This needs `schur-weyl` ≥ 1.0.
+Python ≥ 3.10. This needs `schur-weyl` ≥ 1.1.1.
 
 ## Example
 
@@ -56,7 +56,7 @@ spectral_lower_bound(rho, (2, 2), entanglement_entropy, k=2, m=4).value
 pip install -e ".[dev]"
 pytest                  # fast tests (about a minute)
 pytest -m slow          # brute-force cross-checks (several minutes)
-ruff check . && ruff format --check .
+ruff check . && ruff format --check src tests
 ```
 
 The documentation is built with [zensical](https://zensical.org):

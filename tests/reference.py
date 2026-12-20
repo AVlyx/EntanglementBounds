@@ -9,7 +9,7 @@ import warnings
 import cvxpy as cp
 import numpy as np
 
-from entanglement_bounds import SchurPolynomial
+from entanglement_bounds import SymmetricPolynomial
 from entanglement_bounds.solvers import QICS
 
 
@@ -22,7 +22,7 @@ def permutation_matrix(dims: list[int], perm: list[int]) -> np.ndarray:
     return P
 
 
-def brute_force_bound(rho, dims, polynomial: SchurPolynomial, k: int, m: int) -> float:
+def brute_force_bound(rho, dims, polynomial: SymmetricPolynomial, k: int, m: int) -> float:
     """min tr((O_P (x) 1_B) Phi) over Phi on (C^dA (x) C^dB)^{ot k} (x) (C^dA)^{ot (m-k)}, with every constraint of the
     paper written out on the full space: Bose symmetry of the k full copies, the marginal, permutation invariance of
     tr_B Phi under every transposition of Alice copies, and every partial transpose."""

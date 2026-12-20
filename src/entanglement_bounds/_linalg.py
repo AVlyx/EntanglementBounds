@@ -12,13 +12,13 @@ Conventions used throughout the package:
 
 from __future__ import annotations
 
-import itertools
 import math
 from collections.abc import Sequence
 
 import numpy as np
 import scipy.linalg
 import scipy.sparse as sp
+from schur_weyl import symmetric_subspace_isometry
 
 ZERO_TOL = 1e-12
 """Entries of the assembled maps below this magnitude are dropped (real and imaginary parts separately)."""
@@ -56,36 +56,19 @@ def encode(rows: np.ndarray, base: int) -> np.ndarray:
     return codes
 
 
-def symmetric_isometry(k: int, d: int) -> sp.csr_matrix:
-    r"""The isometry $V_k: (\mathbb{C}^d)^{\otimes k} \to \mathrm{Sym}^k(\mathbb{C}^d)$.
-
-    The basis of the symmetric subspace is labelled by the sorted tuples
-    $i_1 \le \dots \le i_k$ in lexicographic order (occupation basis), and
-    $V_k^\dagger |\nu\rangle$ is the normalized sum of the basis vectors in the
-    orbit of $\nu$. $V_k$ is real, $V_k V_k^T = 1$ and $V_k^T V_k$ is the projector
-    onto the symmetric subspace.
-
-    Returns:
-        A sparse matrix of shape ``(comb(k + d - 1, k), d**k)``.
-    """
-    n_full = d**k
-    if k == 0:
-        return sp.csr_matrix(np.ones((1, 1)))
-    tuples = np.array(list(itertools.combinations_with_replacement(range(d), k)), dtype=np.int64)
-    full = digits(k, d)
-    index = np.searchsorted(encode(tuples, d), encode(np.sort(full, axis=1), d))
-    orbit = np.bincount(index, minlength=len(tuples))
-    values = 1.0 / np.sqrt(orbit[index])
-    return sp.csr_matrix((values, (index, np.arange(n_full))), shape=(len(tuples), n_full))
-
-
 def split_isometry(k: int, d: int, l: int) -> sp.csr_matrix:
     r"""The isometry $W_l = (V_l \otimes V_{k-l}) V_k^\dagger$.
 
     It maps $\mathrm{Sym}^k$ into $\mathrm{Sym}^l \otimes \mathrm{Sym}^{k-l}$.
     """
-    W = sp.kron(symmetric_isometry(l, d), symmetric_isometry(k - l, d), format="csr")
-    return prune(W @ symmetric_isometry(k, d).T)
+    W = sp.kron(_sym(l, d).T, _sym(k - l, d).T, format="csr")
+    return prune(W @ _sym(k, d))
+
+
+def _sym(k: int, d: int) -> sp.csr_matrix:
+    r"""$V_k^\dagger$: the isometry from $\mathrm{Sym}^k(\mathbb{C}^d)$ into $(\mathbb{C}^d)^{\otimes k}$, its
+    basis labelled by the sorted tuples $i_1 \le \dots \le i_k$ in lexicographic order."""
+    return sp.csr_matrix(symmetric_subspace_isometry(d, k, sparse=True))
 
 
 def hermitian_part_rows(n: int, real: bool) -> tuple[np.ndarray, np.ndarray]:
@@ -247,19 +230,3 @@ def rowwise_kron(R1: sp.csr_matrix, R2: sp.csr_matrix, out_cols: tuple[int, int]
     cols = _interleave(R1.indices[p1].astype(np.int64) * (w * w) + R2.indices[p2], S, w)
     out = sp.csr_matrix((R1.data[p1] * R2.data[p2], (row, cols)), shape=(R1.shape[0], (S * w) ** 2))
     return prune(out)
-
-
-def schur_blocks(d: int, n: int) -> dict[tuple[int, ...], np.ndarray]:
-    r"""The Schur transform of $(\mathbb{C}^d)^{\otimes n}$ from ``schur_weyl``, with tiny entries zeroed.
-
-    Returns:
-        For each $\mu \vdash n$ with at most ``d`` rows, an array of shape
-        ``(dim_specht(mu), d**n, dim_weyl(mu, d))`` holding the isometries $V_{\mu, T}$.
-    """
-    from schur_weyl import schur_transform
-
-    out = {}
-    for mu, V in schur_transform(d, n).items():
-        V = np.where(np.abs(V) < ZERO_TOL, 0.0, V)
-        out[tuple(mu)] = V
-    return out

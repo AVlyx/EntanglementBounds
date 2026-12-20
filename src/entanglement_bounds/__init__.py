@@ -18,7 +18,7 @@ $\widehat F(\rho)$ that converge to it, with the method of
 The main entry points:
 
 * `polynomial_lower_bound` and `Relaxation`: the SDP hierarchy for any symmetric
-  polynomial of the spectrum, written in the Schur basis with `SchurPolynomial`;
+  polynomial of the spectrum, written in the Schur basis with `SymmetricPolynomial` (from schur-weyl);
 * `spectral_lower_bound`: non-polynomial functions such as the entanglement entropy
   (giving the entanglement of formation) or Vidal's monotones;
 * `QICS`: a cvxpy interface to the interior-point solver used by default.
@@ -35,17 +35,16 @@ spectral_lower_bound(rho, (2, 2), entanglement_entropy, k=2, m=4).value       # 
 ```
 
 The representation theory (isotypic projectors, the Schur transform, characters, Kostka
-numbers and Schur polynomials) comes from [schur-weyl](https://github.com/AVlyx/schur-weyl).
+numbers, Schur polynomials and the `SymmetricPolynomial` class) comes from [schur-weyl](https://github.com/AVlyx/schur-weyl).
 """
 
 from .functions import entanglement_entropy, renyi_entropy, vidal_monotone
 from .polynomials import (
-    SchurPolynomial,
+    SymmetricPolynomial,
     elementary_symmetric,
     linear_entropy,
     power_sum,
     schmidt_witness,
-    schur_values,
 )
 from .relaxation import BoundResult, Relaxation, polynomial_lower_bound
 from .solvers import QICS, default_solver
@@ -57,8 +56,8 @@ __all__ = [
     "BoundResult",
     "QICS",
     "Relaxation",
-    "SchurPolynomial",
     "SpectralBound",
+    "SymmetricPolynomial",
     "default_solver",
     "elementary_symmetric",
     "entanglement_entropy",
@@ -67,7 +66,6 @@ __all__ = [
     "power_sum",
     "renyi_entropy",
     "schmidt_witness",
-    "schur_values",
     "spectral_lower_bound",
     "vidal_monotone",
 ]

@@ -50,14 +50,14 @@ finding, inside the same SDP, the best polynomial below $F$ for the given state.
 
 | | |
 |---|---|
-| [`SchurPolynomial`](reference/polynomials.md) | symmetric polynomials of the spectrum in the Schur basis, their observables $O_P$, conversions from power sums and monomials |
+| [`SymmetricPolynomial`](guide/polynomials.md) | symmetric polynomials of the spectrum in the Schur basis, their observables $O_P$, conversions from power sums and monomials (from schur-weyl) |
 | [`Relaxation`](reference/relaxation.md), [`polynomial_lower_bound`](reference/relaxation.md#entanglement_bounds.relaxation.polynomial_lower_bound) | the SDP hierarchy at level $(k, m)$, with all the symmetry reductions of the paper |
 | [`spectral_lower_bound`](reference/spectral.md) | bounds for non-polynomial measures: entanglement of formation, Vidal's monotones, Rényi entropies |
 | [`QICS`](reference/solvers.md) | a cvxpy interface to the QICS interior-point solver, the default |
 
 The SDPs are written with [cvxpy](https://www.cvxpy.org), so a `Relaxation` can be combined
 with your own constraints and objectives. The representation theory (isotypic projectors, the
-Schur transform, characters, Kostka numbers) comes from
+Schur transform, characters, Kostka numbers, the `SymmetricPolynomial` class) comes from
 [schur-weyl](https://avlyx.github.io/schur-weyl/).
 
 ## A first example

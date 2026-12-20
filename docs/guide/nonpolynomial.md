@@ -18,8 +18,8 @@ rho = 0.8 * np.outer(bell, bell) + 0.2 * np.eye(4) / 4
 
 bound = spectral_lower_bound(rho, (2, 2), entanglement_entropy, k=2, m=4)
 bound.value        # 0.52176698...   E_F(rho) >= 0.5218 bits (Wootters: 0.5919)
-bound.excess       # 7e-10           max(P - F) found on the simplex, already subtracted
-bound.polynomial   # 4.90648*s(3,1) +1.28055*s(2,2) + ...   the optimal P <= F
+bound.excess       # 9e-10           max(P - F) found on the simplex, already subtracted
+bound.polynomial   # 4.9063*s31 + 1.2811*s22 + ...   the optimal P <= F
 bound.rounds       # 2               SDPs solved
 
 spectral_lower_bound(rho, (2, 2), vidal_monotone(1), k=2).value      # 0.1429286

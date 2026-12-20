@@ -6,7 +6,7 @@ from reference import brute_force_bound, concurrence, random_state, tiles_upb, w
 
 from entanglement_bounds import (
     Relaxation,
-    SchurPolynomial,
+    SymmetricPolynomial,
     elementary_symmetric,
     linear_entropy,
     polynomial_lower_bound,
@@ -33,7 +33,7 @@ CASES = [
 def test_matches_unreduced_sdp(dims, rank, real, k, m):
     rng = np.random.default_rng(hash((dims, rank, real, k, m)) % 2**32)
     rho = random_state(dims[0] * dims[1], rank, rng, real=real)
-    P = SchurPolynomial({(): 0.3, (2,): -1.0, (1, 1): 2.0}) if m >= 2 else linear_entropy()
+    P = SymmetricPolynomial({(): 0.3, (2,): -1.0, (1, 1): 2.0}) if m >= 2 else linear_entropy()
     reduced = Relaxation(rho, dims, k, m).minimize(P).value
     full = brute_force_bound(rho, dims, P, k, m)
     assert reduced == pytest.approx(full, abs=TOL)
@@ -42,7 +42,7 @@ def test_matches_unreduced_sdp(dims, rank, real, k, m):
 def test_degree_three_polynomial_matches_unreduced_sdp():
     rng = np.random.default_rng(7)
     rho = random_state(4, 3, rng)
-    P = SchurPolynomial({(3,): 1.0, (2, 1): -0.5, (1, 1, 1): 0.0, (1, 1): 1.0})
+    P = SymmetricPolynomial({(3,): 1.0, (2, 1): -0.5, (1, 1, 1): 0.0, (1, 1): 1.0})
     assert Relaxation(rho, (2, 2), 1, 3).minimize(P).value == pytest.approx(
         brute_force_bound(rho, (2, 2), P, 1, 3), abs=TOL
     )
@@ -70,6 +70,16 @@ def test_two_qubit_linear_entropy_is_exact_at_level_two(p):
     assert polynomial_lower_bound(rho, (2, 2), linear_entropy(), k=2) == pytest.approx(expected, abs=TOL)
 
 
+def test_exact_coefficients_are_accepted():
+    """Integer and Fraction coefficients (kept as given by SymmetricPolynomial) give the same bound as floats."""
+    from fractions import Fraction
+
+    rho = werner(0.8)
+    exact = SymmetricPolynomial({(): 1, (2,): -1, (1, 1): Fraction(1)})
+    assert polynomial_lower_bound(rho, (2, 2), exact, k=2) == pytest.approx(0.245, abs=TOL)
+    assert polynomial_lower_bound(rho, (2, 2), {(): 1, (2,): -1, (1, 1): 1}, k=2) == pytest.approx(0.245, abs=TOL)
+
+
 def test_product_state_has_zero_roof():
     a, b = np.array([0.6, 0.8]), np.array([1, 1j]) / np.sqrt(2)
     psi = np.kron(a, b)
@@ -84,7 +94,7 @@ def test_pure_state_bound_equals_value():
     psi /= np.linalg.norm(psi)
     rho = np.outer(psi, psi.conj())
     spectrum = np.linalg.svd(psi.reshape(2, 3), compute_uv=False) ** 2
-    P = SchurPolynomial({(2,): 1.0, (1, 1): 3.0, (): -0.2})
+    P = SymmetricPolynomial({(2,): 1.0, (1, 1): 3.0, (): -0.2})
     assert Relaxation(rho, (2, 3), 1, 2).rank == 1
     for k, m in [(1, 2), (2, 2), (1, 3)]:
         assert Relaxation(rho, (2, 3), k, m).minimize(P).value == pytest.approx(P(spectrum), abs=TOL)
@@ -165,6 +175,6 @@ def test_input_validation():
     with pytest.raises(ValueError, match="m = 1"):
         Relaxation(werner(0.5), (2, 2), 2, 1)
     with pytest.raises(ValueError, match="degree 3"):
-        Relaxation(werner(0.5), (2, 2), 2).expectation(SchurPolynomial.schur((3,)))
+        Relaxation(werner(0.5), (2, 2), 2).expectation(SymmetricPolynomial.schur((3,)))
     with pytest.raises(ValueError, match="proper cut"):
         Relaxation(werner(0.5), (2, 2), 2, 3, ppt=[(0, 0)])

@@ -72,14 +72,14 @@ from __future__ import annotations
 import itertools
 import math
 import warnings
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 import cvxpy as cp
 import numpy as np
 import scipy.sparse as sp
-from schur_weyl import apply_isotypic_proj, dim_specht
+from schur_weyl import SymmetricPolynomial, schur_transform, symmetric_subspace_isometry
 
 from ._linalg import (
     ZERO_TOL,
@@ -91,12 +91,10 @@ from ._linalg import (
     partial_transpose_rows,
     prune,
     rowwise_kron,
-    schur_blocks,
     split_isometry,
-    symmetric_isometry,
     trace_second_map,
 )
-from .polynomials import Partition, SchurPolynomial
+from .polynomials import Partition, as_real_polynomial
 from .solvers import default_solver
 
 Cut = tuple[int, int]
@@ -187,15 +185,15 @@ class Relaxation:
         self._rho_r = rho_r
 
         # The full copies: Sym^k(C^r), embedded by J = G^{ot k} V_k^T into (C^rA (x) C^dB)^{ot k}.
-        Vk = symmetric_isometry(k, r)
+        Vk = sp.csr_matrix(symmetric_subspace_isometry(r, k, sparse=True).T)
         S = Vk.shape[0]
         self._S = S
         self._J = Vk.T.tocsr() if G is None else _tensor_power_embed(G, Vk, k)
         self._marginal_map = partial_trace_map(Vk.T, [r] * k, [0])  # Y -> tr_{2..k}(V^T Y V) on C^r
         self._alice_map = partial_trace_map(self._J, [rA, dB] * k, list(range(0, 2 * k, 2)))  # -> tr_B
 
-        # The extra copies: Schur blocks of (C^rA)^{ot e}.
-        self._schur = schur_blocks(rA, e)
+        # The extra copies: Schur blocks of (C^rA)^{ot e}, one sparse isometry V_{mu,T} per tableau T.
+        self._schur = schur_transform(rA, e, sparse=True)
         self.blocks: list[Partition] = list(self._schur)
         self._embeddings = {
             mu: _kron_sum(V)
@@ -203,7 +201,7 @@ class Relaxation:
         }
         self.variables: list[cp.Variable] = []
         for mu, V in self._schur.items():
-            n = S * V.shape[2]
+            n = S * V[0].shape[1]
             # A 1 x 1 Hermitian block is real (and cvxpy warns on 1 x 1 Hermitian variables).
             hermitian = not self.is_real and n > 1
             Y = cp.Variable((n, n), hermitian=hermitian, symmetric=not hermitian, name=f"Y{list(mu)}")
@@ -215,7 +213,7 @@ class Relaxation:
         self.constraints += self._equality_constraints()
         for i, j in self.cuts:
             self.constraints += self._ppt_constraints(i, j)
-        self._expectations: dict[tuple[SchurPolynomial, int], cp.Expression] = {}
+        self._expectations: dict[tuple[SymmetricPolynomial, int], cp.Expression] = {}
 
     # ------------------------------------------------------------------ public API
     @property
@@ -228,16 +226,16 @@ class Relaxation:
         r"""The side length of the reduced variable, $\binom{k+r-1}{k}\, r_A^{\,m-k}$."""
         return self._S * self.rank_A**self._e
 
-    def expectation(self, polynomial: SchurPolynomial | dict) -> cp.Expression:
+    def expectation(self, polynomial: SymmetricPolynomial | dict) -> cp.Expression:
         r"""The affine expression $\mathrm{tr}\big((O_P \otimes \mathbb{1}_B)\,\Phi_{k,m}\big)$.
 
         For every decomposition $\{p_i, \psi_i\}$ of $\rho$, its value at
         $\Phi = \omega_{k,m}$ is $\sum_i p_i P(\alpha_i)$.
 
         Args:
-            polynomial: a `SchurPolynomial` of degree at most $m$, or a dict of its coefficients.
+            polynomial: a `SymmetricPolynomial` of degree at most $m$, or a dict of its coefficients.
         """
-        P = polynomial if isinstance(polynomial, SchurPolynomial) else SchurPolynomial(polynomial)
+        P = as_real_polynomial(polynomial)
         if P.degree > self.m:
             raise ValueError(f"a polynomial of degree {P.degree} needs m >= {P.degree}, but m = {self.m}.")
         key = (P, self.m)
@@ -263,10 +261,10 @@ class Relaxation:
         from schur_weyl import partitions
 
         n = self.m if degree is None else degree
-        return {lam: self.expectation(SchurPolynomial.schur(lam)) for lam in partitions(n, max_height=self.rank_A)}
+        return {lam: self.expectation(SymmetricPolynomial.schur(lam)) for lam in partitions(n, max_height=self.rank_A)}
 
     def minimize(
-        self, polynomial: SchurPolynomial | dict, solver: str | Any | None = None, **solver_options: Any
+        self, polynomial: SymmetricPolynomial | dict, solver: str | Any | None = None, **solver_options: Any
     ) -> BoundResult:
         r"""Lower bound on the convex roof $\widehat P(\rho)$.
 
@@ -279,7 +277,7 @@ class Relaxation:
         return self._solve(cp.Minimize(self.expectation(polynomial)), solver, solver_options)
 
     def maximize(
-        self, polynomial: SchurPolynomial | dict, solver: str | Any | None = None, **solver_options: Any
+        self, polynomial: SymmetricPolynomial | dict, solver: str | Any | None = None, **solver_options: Any
     ) -> BoundResult:
         r"""Upper bound on the largest average $\max_{\{p_i,\psi_i\}} \sum_i p_i P(\alpha_i)$ (the concave roof)."""
         return self._solve(cp.Maximize(self.expectation(polynomial)), solver, solver_options)
@@ -338,7 +336,7 @@ class Relaxation:
         """
         out = []
         for mu in self.blocks:
-            f, _, w = self._schur[mu].shape
+            f, w = len(self._schur[mu]), self._schur[mu][0].shape[1]
             out.append(prune(f * (self._marginal_map @ trace_second_map(self._S, w))))
         return out
 
@@ -396,7 +394,7 @@ class Relaxation:
         T = self._alice_map[pa * Ka + qa]
         out = []
         for mu in self.blocks:
-            w = self._schur[mu].shape[2]
+            w = self._schur[mu][0].shape[1]
             B = self._embeddings[mu][pe * E + qe]
             out.append(rowwise_kron(T, B, (self._S, w)))
         return out
@@ -420,9 +418,9 @@ class Relaxation:
             sym_map = sp.kron(W, W, format="csr")[partial_transpose_rows([Si, s_out // Si], [0])]
         transpose_extras = partial_transpose_rows([rA**j, rA ** (e - j)], [0] if j else [])
         out = []
-        for V1 in schur_blocks(rA, j).values():
-            for V2 in schur_blocks(rA, e - j).values():
-                C = sp.csr_matrix(np.kron(V1[0], V2[0]))
+        for V1 in schur_transform(rA, j, sparse=True).values():
+            for V2 in schur_transform(rA, e - j, sparse=True).values():
+                C = sp.csr_matrix(sp.kron(V1[0], V2[0]))
                 w_out = C.shape[1]
                 compress = sp.kron(C.T, C.T, format="csr")
                 terms = []
@@ -430,7 +428,7 @@ class Relaxation:
                     extra_map = prune(compress @ self._embeddings[mu][transpose_extras])
                     if extra_map.nnz == 0:
                         continue
-                    w_in = self._schur[mu].shape[2]
+                    w_in = self._schur[mu][0].shape[1]
                     L = bipartite_kron(sym_map, extra_map, (s_out, w_out), (S, w_in))
                     terms.append(L @ v)
                 if not terms:
@@ -441,30 +439,22 @@ class Relaxation:
         return out
 
     # ------------------------------------------------------------------ objective
-    def _observable_block(self, mu: Partition, P: SchurPolynomial) -> np.ndarray:
+    def _observable_block(self, mu: Partition, P: SymmetricPolynomial) -> np.ndarray:
         r"""$C_\mu$ with $\mathrm{tr}((O_P \otimes \mathbb{1})\Phi) = \sum_\mu \mathrm{tr}(C_\mu Y_\mu)$.
 
         $C_\mu = \sum_T K_T^\dagger (O_P \otimes \mathbb{1}) K_T$ with $K_T = J \otimes V_{\mu,T}$ the
         embedding of the block into the full space, and $O_P$ applied to the first
-        $\deg P$ Alice registers with `schur_weyl.apply_isotypic_proj`.
+        $\deg P$ Alice registers with `SymmetricPolynomial.apply`.
         """
         k, e, rA, dB, S = self.k, self._e, self.rank_A, self.dims[1], self._S
         J = self._J.toarray() if sp.issparse(self._J) else self._J
         alice_axes = list(range(0, 2 * k, 2)) + list(range(2 * k, 2 * k + e))
         V = self._schur[mu]
-        w = V.shape[2]
+        w = V[0].shape[1]
         C = np.zeros((S * w, S * w), dtype=J.dtype)
         for VT in V:
-            K = np.einsum("as,bu->absu", J, VT).reshape([rA, dB] * k + [rA] * e + [S * w])
-            OK = np.zeros_like(K)
-            for lam, c in P.coefficients.items():
-                if len(lam) > rA:
-                    continue
-                if lam == ():
-                    OK += c * K
-                else:
-                    axes = tuple(alice_axes[: sum(lam)])
-                    OK += (c / dim_specht(lam)) * apply_isotypic_proj(K, lam, axes=axes)
+            K = np.einsum("as,bu->absu", J, VT.toarray()).reshape([rA, dB] * k + [rA] * e + [S * w])
+            OK = P.apply(K, axes=alice_axes)
             Kf = K.reshape(-1, S * w)
             C += Kf.conj().T @ OK.reshape(-1, S * w)
         C = (C + C.conj().T) / 2
@@ -483,7 +473,7 @@ class Relaxation:
 def polynomial_lower_bound(
     rho: np.ndarray,
     dims: tuple[int, int],
-    polynomial: SchurPolynomial | dict,
+    polynomial: SymmetricPolynomial | dict,
     k: int,
     m: int | None = None,
     *,
@@ -498,7 +488,7 @@ def polynomial_lower_bound(
     Args:
         rho: the bipartite density matrix.
         dims: $(d_A, d_B)$.
-        polynomial: the polynomial $P$, a `SchurPolynomial` of degree at most ``max(k, m)``.
+        polynomial: the polynomial $P$, a `SymmetricPolynomial` of degree at most ``max(k, m)``.
         k: the number of full copies.
         m: the number of copies of Alice's marginal; defaults to ``max(k, polynomial.degree)``.
         ppt: the partial-transpose constraints, as in `Relaxation`.
@@ -513,7 +503,7 @@ def polynomial_lower_bound(
         >>> round(polynomial_lower_bound(rho, (2, 2), linear_entropy(), k=2), 4)
         0.245
     """
-    P = polynomial if isinstance(polynomial, SchurPolynomial) else SchurPolynomial(polynomial)
+    P = as_real_polynomial(polynomial)
     m = max(k, P.degree) if m is None else m
     return Relaxation(rho, dims, k, m, ppt=ppt).minimize(P, solver=solver, **solver_options).value
 
@@ -558,9 +548,9 @@ def _tensor_power_embed(G: np.ndarray, Vk: sp.csr_matrix, k: int) -> np.ndarray:
     return X.reshape(G.shape[0] ** k, Vk.shape[0])
 
 
-def _kron_sum(V: np.ndarray) -> sp.csr_matrix:
-    r"""The map $Z \mapsto \sum_T V_T Z V_T^T$ for a stack of real isometries $V_T$."""
-    out = sum(sp.kron(sp.csr_matrix(VT), sp.csr_matrix(VT), format="csr") for VT in V)
+def _kron_sum(V: Sequence[sp.sparray]) -> sp.csr_matrix:
+    r"""The map $Z \mapsto \sum_T V_T Z V_T^T$ for real sparse isometries $V_T$."""
+    out = sum(sp.kron(VT, VT, format="csr") for VT in V)
     out = sp.csr_matrix(out)
     out.data[np.abs(out.data) < ZERO_TOL] = 0
     out.eliminate_zeros()

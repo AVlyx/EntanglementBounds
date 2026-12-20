@@ -10,7 +10,7 @@ pip install git+https://github.com/AVlyx/EntanglementBounds
 
 This installs [numpy](https://numpy.org), [scipy](https://scipy.org),
 [cvxpy](https://www.cvxpy.org), the interior-point solver [QICS](https://github.com/kerry-he/qics)
-and [schur-weyl](https://avlyx.github.io/schur-weyl/) (version 1.0 or later, whose compiled
+and [schur-weyl](https://avlyx.github.io/schur-weyl/) (version 1.1.1 or later, whose compiled
 core makes the representation theory fast). If you have a MOSEK license, install `mosek` as
 well: it is then used automatically (see [Solvers](guide/solvers.md)).
 

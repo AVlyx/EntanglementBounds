@@ -16,12 +16,11 @@ Everything below is importable from the top-level package, `from entanglement_bo
 
 | | |
 |---|---|
-| [`SchurPolynomial`](polynomials.md#entanglement_bounds.polynomials.SchurPolynomial) | Symmetric polynomials in the Schur basis, and their observables. |
+| [`SymmetricPolynomial`](https://avlyx.github.io/schur-weyl/reference/symmetric_polynomial/) | Symmetric polynomials in the Schur basis, and their observables (from schur-weyl, re-exported). |
 | [`linear_entropy`](polynomials.md#entanglement_bounds.polynomials.linear_entropy) | $1 - \sum_i \alpha_i^2$. |
 | [`power_sum`](polynomials.md#entanglement_bounds.polynomials.power_sum) | $p_n = \sum_i \alpha_i^n$. |
 | [`elementary_symmetric`](polynomials.md#entanglement_bounds.polynomials.elementary_symmetric) | $e_n$, the Schur polynomial of a single column. |
 | [`schmidt_witness`](polynomials.md#entanglement_bounds.polynomials.schmidt_witness) | $e_{r+1}$, whose roof certifies Schmidt number $> r$. |
-| [`schur_values`](polynomials.md#entanglement_bounds.polynomials.schur_values) | Schur polynomials evaluated at many spectra at once. |
 
 ## Functions of the spectrum
 
