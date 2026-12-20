@@ -53,6 +53,7 @@ finding, inside the same SDP, the best polynomial below $F$ for the given state.
 | [`SymmetricPolynomial`](guide/polynomials.md) | symmetric polynomials of the spectrum in the Schur basis, their observables $O_P$, conversions from power sums and monomials (from schur-weyl) |
 | [`Relaxation`](reference/relaxation.md), [`polynomial_lower_bound`](reference/relaxation.md#entanglement_bounds.relaxation.polynomial_lower_bound) | the SDP hierarchy at level $(k, m)$, with all the symmetry reductions of the paper |
 | [`spectral_lower_bound`](reference/spectral.md) | bounds for non-polynomial measures: entanglement of formation, Vidal's monotones, Rényi entropies |
+| [`locc_nonconvertibility`](guide/locc.md) | certificates that a pure state cannot be converted into a mixed state by LOCC |
 | [`QICS`](reference/solvers.md) | a cvxpy interface to the QICS interior-point solver, the default |
 
 The SDPs are written with [cvxpy](https://www.cvxpy.org), so a `Relaxation` can be combined
@@ -80,5 +81,6 @@ Continue with [Getting started](getting-started.md).
 
 !!! note "Scope"
     This release covers the lower bounds of the paper: the full and the simplified
-    hierarchy, and the non-polynomial extension. The extraction of near-optimal
-    decompositions (upper bounds) and the LOCC conversion tests are not included yet.
+    hierarchy, the non-polynomial extension, and the LOCC non-convertibility test. The
+    extraction of near-optimal decompositions (upper bounds, and the certificates of LOCC
+    convertibility built on them) is not included yet.

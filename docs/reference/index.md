@@ -11,6 +11,8 @@ Everything below is importable from the top-level package, `from entanglement_bo
 | [`BoundResult`](relaxation.md#entanglement_bounds.relaxation.BoundResult) | Value, solver status and cvxpy problem of one bound. |
 | [`spectral_lower_bound`](spectral.md#entanglement_bounds.spectral.spectral_lower_bound) | Lower bound on the convex roof of any symmetric function of the spectrum. |
 | [`SpectralBound`](spectral.md#entanglement_bounds.spectral.SpectralBound) | Value, polynomial and diagnostics of a spectral bound. |
+| [`locc_nonconvertibility`](locc.md#entanglement_bounds.locc.locc_nonconvertibility) | Certificate that a pure state cannot be converted into a mixed state by LOCC. |
+| [`LOCCCertificate`](locc.md#entanglement_bounds.locc.LOCCCertificate) | Value, weights, polynomials and diagnostics of the LOCC test. |
 
 ## Polynomials
 

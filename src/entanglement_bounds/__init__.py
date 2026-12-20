@@ -21,6 +21,8 @@ The main entry points:
   polynomial of the spectrum, written in the Schur basis with `SymmetricPolynomial` (from schur-weyl);
 * `spectral_lower_bound`: non-polynomial functions such as the entanglement entropy
   (giving the entanglement of formation) or Vidal's monotones;
+* `locc_nonconvertibility`: certificates that a pure state cannot be converted into a
+  mixed state by LOCC;
 * `QICS`: a cvxpy interface to the interior-point solver used by default.
 
 ```python
@@ -39,6 +41,7 @@ numbers, Schur polynomials and the `SymmetricPolynomial` class) comes from [schu
 """
 
 from .functions import entanglement_entropy, renyi_entropy, vidal_monotone
+from .locc import LOCCCertificate, locc_nonconvertibility
 from .polynomials import (
     SymmetricPolynomial,
     elementary_symmetric,
@@ -54,6 +57,7 @@ __version__ = "0.1.0"
 
 __all__ = [
     "BoundResult",
+    "LOCCCertificate",
     "QICS",
     "Relaxation",
     "SpectralBound",
@@ -62,6 +66,7 @@ __all__ = [
     "elementary_symmetric",
     "entanglement_entropy",
     "linear_entropy",
+    "locc_nonconvertibility",
     "polynomial_lower_bound",
     "power_sum",
     "renyi_entropy",
