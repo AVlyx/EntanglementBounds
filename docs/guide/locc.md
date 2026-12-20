@@ -1,8 +1,9 @@
 # LOCC conversion
 
 Can a pure state $\psi$ be turned into a mixed state $\rho$ with local operations and classical
-communication? `locc_nonconvertibility` answers *no* with a certificate whenever it can,
-using the SDP of Section IX of the paper.
+communication? `locc_conversion` answers with the method of Section IX of the paper:
+*impossible*, certified by an SDP; *possible*, certified by an explicit decomposition of $\rho$;
+or *inconclusive* when neither certificate is found at the chosen level.
 
 ## The criterion
 
@@ -22,40 +23,62 @@ $$
 $$
 
 The roofs $\widehat E_j(\rho)$ from `spectral_lower_bound` give necessary conditions one $j$ at
-a time, but the best decomposition for $E_1$ need not be the best for $E_2$. The test therefore
+a time, but the best decomposition for $E_1$ need not be the best for $E_2$. The SDP therefore
 looks for a single relaxed decomposition that violates all the inequalities as little as possible.
 
 ## Usage
 
-The initial state is given either as a state vector or by its entanglement spectrum:
+The initial state is given either as a state vector or by its entanglement spectrum. The
+targets below are the family of Fig. 4 of the paper,
+$\rho(p, \theta) = p\,|\Phi_3\rangle\langle\Phi_3| + (1-p)\,|\chi_\theta\rangle\langle\chi_\theta|$ with
+$|\chi_\theta\rangle = \cos\theta|00\rangle + \sin\theta|11\rangle$:
 
 ```python
 import numpy as np
-from entanglement_bounds import locc_nonconvertibility
+from entanglement_bounds import locc_conversion
 
-phi = np.zeros(9); phi[[0, 4, 8]] = 1 / np.sqrt(3)              # maximally entangled
-chi = np.zeros(9); chi[0] = chi[4] = 1 / np.sqrt(2)             # cos(pi/4)|00> + sin(pi/4)|11>
-rho = 0.8 * np.outer(phi, phi) + 0.2 * np.outer(chi, chi)
+def target(p, theta):
+    phi = np.zeros(9); phi[[0, 4, 8]] = 1 / np.sqrt(3)        # maximally entangled
+    chi = np.zeros(9); chi[0], chi[4] = np.cos(theta), np.sin(theta)
+    return p * np.outer(phi, phi) + (1 - p) * np.outer(chi, chi)
 
-result = locc_nonconvertibility([0.6, 0.3, 0.1], rho, (3, 3), k=2, m=4)
-result.impossible   # True            psi -> rho by LOCC is excluded
+psi = [0.6, 0.3, 0.1]                                          # E_1 = 0.4, E_2 = 0.1
+
+result = locc_conversion(psi, target(0.8, np.pi / 4), (3, 3), k=2, m=4)
+result.verdict      # 'impossible'
 result.value        # 0.0437          s - excess > 0 is the certificate
 result.monotones    # [0.4, 0.1]      E_j(psi)
 result.weights      # [0.614, 0.386]  t_j: both inequalities are needed
 result.polynomials  # (P_1, P_2)      P_j <= E_j, from the dual
+
+result = locc_conversion(psi, target(0.5, 0.2), (3, 3), k=3)
+result.verdict        # 'possible'
+result.averages       # [0.2233, 0.0369]   sum_i p_i E_j(psi_i) <= E_j(psi)
+result.decomposition  # Decomposition(probabilities=..., states=..., rho_error=2e-16, ...)
 ```
 
-`impossible` is `True` when the conversion is excluded. When it is `False`, the test is
-**inconclusive**: it does not show that the conversion is possible. Raising $k$ or $m$ can only
-increase $s_{k,m}$, and so `value` up to the small grid correction:
+For the second target the spectral decomposition of $\rho$ does not work (its averages are
+$(0.310, 0.119)$, and $0.119 > 0.1$); the decomposition comes from the SDP solution.
+
+The `verdict` is one of:
+
+| verdict | meaning | certificate |
+|---|---|---|
+| `"impossible"` | $\psi \not\to \rho$ | `value` $> 0$, with `weights`, `polynomials` and `excess` |
+| `"possible"` | $\psi \to \rho$ | `decomposition`, with its `averages` $\le$ `monotones` |
+| `"inconclusive"` | neither was found | `decomposition` is the best one tried, if any |
+
+`result.impossible` and `result.possible` are shortcuts. Raising $k$ or $m$ can only increase
+$s_{k,m}$ (and so `value`, up to the small grid correction), and $k \ge 3$ is needed to extract
+decompositions:
 
 | target $\rho(p, \pi/4)$, $\psi = (0.6, 0.3, 0.1)$ | $(1,2)$ | $(2,2)$ | $(2,4)$ | $(3,4)$ |
 |---|---|---|---|---|
-| $p = 0.8$ | $-0.054$ | $+0.026$ | $+0.044$ | $+0.045$ |
-| $p = 0.6$ | $-0.089$ | $-0.046$ | $-0.010$ | $-0.007$ |
+| $p = 0.8$, `value` | $-0.054$ | $+0.026$ | $+0.044$ | $+0.045$ |
+| $p = 0.6$, `value` | $-0.089$ | $-0.046$ | $-0.010$ | $-0.007$ |
 
-Here $\rho(p, \theta) = p\,|\Phi_3\rangle\langle\Phi_3| + (1-p)\,|\chi_\theta\rangle\langle\chi_\theta|$ is
-the family of Fig. 4 of the paper. For $p = 0.6$, the test stays inconclusive at these levels.
+For $p = 0.6$ the result stays inconclusive at these levels: the SDP cannot exclude the
+conversion, and the decompositions extracted at $(3, 4)$ still violate $E_1 \le 0.4$.
 
 For two qubits only $E_1$ matters, so $\psi \to \rho$ iff $E_1(\psi) \ge \widehat E_1(\rho)$. Here
 `value` is the gap $\widehat E_1(\rho) - E_1(\psi)$, which level $(2, 2)$ computes exactly:
@@ -64,11 +87,13 @@ For two qubits only $E_1$ matters, so $\psi \to \rho$ iff $E_1(\psi) \ge \wideha
 bell = np.array([1, 0, 0, 1]) / np.sqrt(2)
 werner = 0.8 * np.outer(bell, bell) + 0.2 * np.eye(4) / 4       # roof of E_1: 0.14293
 
-locc_nonconvertibility([0.9, 0.1], werner, (2, 2), k=2).value     # 0.04293 = 0.14293 - 0.1
-locc_nonconvertibility([0.8, 0.2], werner, (2, 2), k=2).impossible  # False: 0.2 >= 0.14293
+locc_conversion([0.9, 0.1], werner, (2, 2), k=2).value      # 0.04293 = 0.14293 - 0.1, impossible
+locc_conversion([0.8, 0.2], werner, (2, 2), k=3).verdict    # 'possible': 0.2 >= 0.14293
 ```
 
 ## How it works
+
+### Impossible: the SDP
 
 With the Schur moments $\mu_\lambda(\Phi) = \mathrm{tr}((\Pi^\lambda/f^\lambda \otimes \mathbb{1})\Phi)$
 of the relaxation, Eq. (55) of the paper reads
@@ -115,11 +140,31 @@ Two details differ from Eq. (55):
   only bounds the Schur coefficients of $P_j$ by $C$, so the certificate stays valid. For mixed
   targets the bound is usually inactive. Pass `coefficient_bound=None` for Eq. (55) as written.
 
-!!! note "Convertibility"
-    The paper also proves convertibility in some cases, by extracting a decomposition from
-    the optimal $\Phi$ (for $k \ge 3$) and checking the inequalities on it exactly. The
-    extraction of decompositions is not part of this package yet, so here a non-positive
-    `value` only means the test is inconclusive.
+### Possible: extracting a decomposition
+
+If the SDP does not exclude the conversion, decompositions of $\rho$ are tried, and the
+Jonathan–Plenio inequalities are checked on each **exactly**, from the Schmidt coefficients of
+its states:
+
+1. the spectral decomposition of $\rho$ (cheap, and enough when $\rho$ is pure);
+2. for $k \ge 3$, the decomposition extracted from the SDP solution by
+   [`extract_decomposition`](../reference/decompositions.md): when the relaxation is tight its full copies
+   are $\Omega_k = \sum_i p_i |\psi_i\rangle\langle\psi_i|^{\otimes k}$, which is recovered by a
+   symmetric tensor decomposition and then repaired into an exact decomposition of $\rho$;
+3. if that fails, the rank of the solution is lowered and the extraction repeated, up to
+   `rank_iterations` times. An interior-point solver returns a solution of maximal rank, a
+   mixture of all the good decompositions, which the tensor decomposition cannot separate.
+   Each step minimizes $\mathrm{tr}(W\,\Omega_k)$ with $W \propto (\Omega_k + \delta)^{-1}$ at the
+   previous solution, keeping $s \le s_{k,m}/2$ (any $s < 0$ will do, and the margin absorbs the
+   extraction error).
+
+A decomposition that reproduces $\rho$ (to `rho_error` $\le 10^{-8}$, in practice $10^{-15}$) and
+satisfies all the inequalities proves $\psi \to \rho$. Being a decomposition of $\rho$ and
+satisfying the inequalities is checked directly, so this certificate does not depend on the
+quality of the SDP solution or of the tensor fit. The extraction can fail: the
+relaxation may not be tight at the chosen level, or the decompositions that work may not
+have linearly independent projectors, which the tensor decomposition needs. The result is
+then inconclusive.
 
 !!! tip "Reusing the relaxation"
     Pass `relaxation=Relaxation(rho, dims, k, m)` to test several initial states against the

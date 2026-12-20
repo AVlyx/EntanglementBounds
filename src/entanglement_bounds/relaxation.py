@@ -183,11 +183,13 @@ class Relaxation:
         if UA is not None:
             G = np.kron(UA.conj().T, np.eye(dB)) @ (np.eye(dA * dB) if U is None else U)
         self._rho_r = rho_r
+        self._support = U  # D x r isometry onto supp(rho), or None when rho is full rank
 
         # The full copies: Sym^k(C^r), embedded by J = G^{ot k} V_k^T into (C^rA (x) C^dB)^{ot k}.
         Vk = sp.csr_matrix(symmetric_subspace_isometry(r, k, sparse=True).T)
         S = Vk.shape[0]
         self._S = S
+        self._Vk = Vk
         self._J = Vk.T.tocsr() if G is None else _tensor_power_embed(G, Vk, k)
         self._marginal_map = partial_trace_map(Vk.T, [r] * k, [0])  # Y -> tr_{2..k}(V^T Y V) on C^r
         self._alice_map = partial_trace_map(self._J, [rA, dB] * k, list(range(0, 2 * k, 2)))  # -> tr_B

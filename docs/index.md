@@ -53,7 +53,8 @@ finding, inside the same SDP, the best polynomial below $F$ for the given state.
 | [`SymmetricPolynomial`](guide/polynomials.md) | symmetric polynomials of the spectrum in the Schur basis, their observables $O_P$, conversions from power sums and monomials (from schur-weyl) |
 | [`Relaxation`](reference/relaxation.md), [`polynomial_lower_bound`](reference/relaxation.md#entanglement_bounds.relaxation.polynomial_lower_bound) | the SDP hierarchy at level $(k, m)$, with all the symmetry reductions of the paper |
 | [`spectral_lower_bound`](reference/spectral.md) | bounds for non-polynomial measures: entanglement of formation, Vidal's monotones, Rényi entropies |
-| [`locc_nonconvertibility`](guide/locc.md) | certificates that a pure state cannot be converted into a mixed state by LOCC |
+| [`locc_conversion`](guide/locc.md) | whether a pure state converts into a mixed state by LOCC, with a certificate either way |
+| [`extract_decomposition`](reference/decompositions.md) | decompositions of the state extracted from a solved relaxation |
 | [`QICS`](reference/solvers.md) | a cvxpy interface to the QICS interior-point solver, the default |
 
 The SDPs are written with [cvxpy](https://www.cvxpy.org), so a `Relaxation` can be combined
@@ -81,6 +82,6 @@ Continue with [Getting started](getting-started.md).
 
 !!! note "Scope"
     This release covers the lower bounds of the paper: the full and the simplified
-    hierarchy, the non-polynomial extension, and the LOCC non-convertibility test. The
-    extraction of near-optimal decompositions (upper bounds, and the certificates of LOCC
-    convertibility built on them) is not included yet.
+    hierarchy, the non-polynomial extension, and the LOCC conversion test with both of its
+    certificates, including the extraction of decompositions it relies on. The upper bounds
+    on convex roofs are not included yet.

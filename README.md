@@ -22,8 +22,9 @@ state. This package bounds the convex roof from below:
   entropies or Vidal's monotones, by optimizing over polynomials below the function;
 - for the **Schmidt number**, through the roof of elementary symmetric polynomials.
 
-It also certifies that a pure state **cannot be converted into a mixed state by LOCC**, with the
-joint SDP over all of Vidal's monotones from the paper.
+It also decides whether a pure state **can be converted into a mixed state by LOCC**: impossible,
+certified by the joint SDP over all of Vidal's monotones, or possible, certified by a
+decomposition of the target extracted from the SDP solution.
 
 The SDPs are written with [cvxpy](https://www.cvxpy.org) and solved by default with
 [QICS](https://github.com/kerry-he/qics) (or MOSEK when it is installed). The representation
@@ -69,8 +70,7 @@ pip install -e ".[docs]"
 zensical serve
 ```
 
-Not included yet: the upper bounds (extraction of near-optimal decompositions), and with them
-the certificates that an LOCC conversion is possible.
+Not included yet: the upper bounds on convex roofs.
 
 ## Citing
 
