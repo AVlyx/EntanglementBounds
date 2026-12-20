@@ -2,7 +2,7 @@
 
 ## Installation
 
-Requires Python ≥ 3.10.
+Requires Python ≥ 3.11.
 
 ```bash
 pip install git+https://github.com/AVlyx/EntanglementBounds

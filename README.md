@@ -32,7 +32,7 @@ theory comes from [schur-weyl](https://github.com/AVlyx/schur-weyl).
 pip install git+https://github.com/AVlyx/EntanglementBounds
 ```
 
-Python ≥ 3.10. This needs `schur-weyl` ≥ 1.1.1.
+Python ≥ 3.11. This needs `schur-weyl` ≥ 1.1.1.
 
 ## Example
 
