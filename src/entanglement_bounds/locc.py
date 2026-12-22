@@ -52,7 +52,7 @@ import cvxpy as cp
 import numpy as np
 from schur_weyl import SymmetricPolynomial, partitions, schur_polynomials
 
-from .decompositions import Decomposition, _omega_sym, decompose_tensor_power, full_copies
+from .decompositions import Decomposition, extract_decomposition, reduce_rank
 from .excess import certified_excess, search
 from .functions import vidal_monotone
 from .relaxation import Cut, Relaxation
@@ -341,49 +341,21 @@ def _spectral_decomposition(rho: np.ndarray) -> Decomposition:
 
 def _extract(R: Relaxation, rank_tol: float, seed: int) -> Decomposition | None:
     try:
-        return decompose_tensor_power(full_copies(R), R.k, R._rho_r, R._support, rank_tol, seed=seed)
+        return extract_decomposition(R, rank_tol=rank_tol, seed=seed)
     except np.linalg.LinAlgError:
         return None
 
 
-def _reduce_rank(R, sdp, best, iterations, rank_tol, seed, solver, options, delta=1e-2):
-    r"""Lower the rank of $\Omega_k$ at (nearly) unchanged $s$ by reweighted trace minimization, extracting each time.
+def _reduce_rank(R, sdp, best, iterations, rank_tol, seed, solver, options):
+    r"""Lower the rank of $\Omega_k$ at (nearly) unchanged $s$ with `reduce_rank`, extracting at each step.
 
-    An interior-point solver returns a solution of maximal rank on the optimal face, which mixes all
-    the optimal decompositions. Minimizing $\mathrm{tr}(W_t\,\Omega_k)$ with
-    $W_t \propto (\Omega_k^{(t)} + \delta)^{-1}$, subject to $s \le$ cap, pushes it towards a vertex.
     The cap is $s^*/2$ when $s^* < 0$ (any $s < 0$ is enough, and the margin absorbs the extraction
     error), and $s^* + 10^{-6}$ otherwise.
     """
     s_opt = float(sdp.problem.value)
     cap = s_opt / 2 if s_opt < -1e-4 else s_opt + 1e-6
-    S = R._S
-    W = cp.Parameter((S, S), symmetric=R.is_real, hermitian=not R.is_real)
-    omega = 0
-    for mu, Y in zip(R.blocks, R.variables):
-        f, w = len(R._schur[mu]), R._schur[mu][0].shape[1]
-        omega = omega + f * (cp.partial_trace(Y, [S, w], axis=1) if w > 1 else Y)
-    objective = cp.trace(W @ omega) if R.is_real else cp.real(cp.trace(W @ omega))
-    problem = cp.Problem(cp.Minimize(objective), sdp.constraints + [sdp.s <= cap])
-    previous = []
-    for _ in range(iterations):
-        current = _omega_sym(R)
-        eigenvalues = np.linalg.eigvalsh(current)
-        previous.append(int(np.count_nonzero(eigenvalues > rank_tol)))
-        if len(previous) >= 3 and previous[-1] >= previous[-3]:
-            break
-        Winv = np.linalg.inv(current + delta * np.eye(S))
-        Winv = (Winv + Winv.conj().T) / 2
-        Winv = Winv / np.linalg.norm(Winv, 2)
-        W.value = Winv.real if R.is_real else Winv
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            try:
-                problem.solve(solver=solver, **options)
-            except cp.SolverError:
-                break
-        if problem.status not in (cp.OPTIMAL, cp.OPTIMAL_INACCURATE):
-            break
+    keep = sdp.matches + sdp.epigraphs + [sdp.s <= cap]
+    for _ in reduce_rank(R, keep, iterations=iterations, rank_tol=rank_tol, solver=solver, **options):
         best.add(_extract(R, rank_tol, seed))
         if best.proves:
             break

@@ -13,11 +13,14 @@ Everything below is importable from the top-level package, `from entanglement_bo
 | [`SpectralBound`](spectral.md#entanglement_bounds.spectral.SpectralBound) | Value, polynomial and diagnostics of a spectral bound. |
 | [`largest_excess`](excess.md#entanglement_bounds.excess.largest_excess) | The excess $\epsilon = \max_\alpha (P - F)$ of a polynomial over a function, searched or proven. |
 | [`Excess`](excess.md#entanglement_bounds.excess.Excess) | The excess found, where, and its certified bound. |
-| [`roof_upper_bound`](upper.md#entanglement_bounds.upper.roof_upper_bound) | Upper bound on a convex roof, by gradient descent over decompositions. |
+| [`roof_upper_bound`](upper.md#entanglement_bounds.upper.roof_upper_bound) | Upper bound on a convex roof, by HJW gradient descent over decompositions. |
 | [`UpperBound`](upper.md#entanglement_bounds.upper.UpperBound) | Value and decomposition of an upper bound. |
 | [`locc_conversion`](locc.md#entanglement_bounds.locc.locc_conversion) | Whether a pure state converts into a mixed state by LOCC: impossible, possible or inconclusive. |
 | [`LOCCResult`](locc.md#entanglement_bounds.locc.LOCCResult) | Verdict, certificates and diagnostics of the LOCC test. |
 | [`extract_decomposition`](decompositions.md#entanglement_bounds.decompositions.extract_decomposition) | A decomposition of $\rho$ extracted from a solved relaxation ($k \ge 3$). |
+| [`decompose_tensor_power`](decompositions.md#entanglement_bounds.decompositions.decompose_tensor_power) | A decomposition of $\rho$ from any operator $\Omega \approx \sum_i p_i \psi_i^{\otimes k}$. |
+| [`reduce_rank`](decompositions.md#entanglement_bounds.decompositions.reduce_rank) | Lower the rank of a solved relaxation, keeping it optimal, so that extraction works. |
+| [`repair_decomposition`](decompositions.md#entanglement_bounds.decompositions.repair_decomposition) | Turn an approximate decomposition of $\rho$ into an exact one. |
 | [`Decomposition`](decompositions.md#entanglement_bounds.decompositions.Decomposition) | Weights, states and errors of a decomposition. |
 
 ## Polynomials

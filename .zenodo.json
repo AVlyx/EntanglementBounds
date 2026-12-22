@@ -1,10 +1,22 @@
 {
   "title": "entanglement-bounds: code for \"Entanglement measures and LOCC conversion criteria from Schur–Weyl duality\"",
   "upload_type": "software",
-  "description": "<p>Reference implementation of the semidefinite programs in A. van Cleemput, O. Gühne and A. Rico, <em>Entanglement measures and LOCC conversion criteria from Schur–Weyl duality</em>, arXiv:2610.37785 (2026).</p><p>It computes converging lower bounds on convex-roof entanglement measures of mixed states, through an SDP hierarchy over the entanglement spectra of their decompositions, and decides whether a pure state can be converted into a mixed state by LOCC.</p><p>Documentation: <a href=\"https://avlyx.github.io/EntanglementBounds/\">https://avlyx.github.io/EntanglementBounds/</a></p>",
+  "description": "<p>Reference implementation of the semidefinite programs in A. Van Cleemput, O. Gühne and A. Rico, <em>Entanglement measures and LOCC conversion criteria from Schur–Weyl duality</em>, arXiv:2610.37785 (2026).</p><p>It computes converging lower bounds on convex-roof entanglement measures of mixed states, through an SDP hierarchy over the entanglement spectra of their decompositions, and decides whether a pure state can be converted into a mixed state by LOCC.</p><p>Documentation: <a href=\"https://avlyx.github.io/EntanglementBounds/\">https://avlyx.github.io/EntanglementBounds/</a></p>",
   "creators": [
     {
-      "name": "Van Cleemput, Anton"
+      "name": "Van Cleemput, Anton",
+      "affiliation": "Sorbonne Université, CNRS, LIP6, F-75005 Paris, France; Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany",
+      "orcid": "0009-0005-3744-3774"
+    },
+    {
+      "name": "Gühne, Otfried",
+      "affiliation": "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany",
+      "orcid": "0000-0002-6033-0867"
+    },
+    {
+      "name": "Rico, Albert",
+      "affiliation": "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany",
+      "orcid": "0000-0001-8211-499X"
     }
   ],
   "license": "MIT",

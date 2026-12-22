@@ -1,4 +1,4 @@
-r"""Upper bounds on convex roofs, from explicit decompositions of $\rho$ (Sec. VII of the paper).
+r"""Upper bounds on convex roofs by HJW gradient descent over decompositions of $\rho$ (Sec. VII of the paper).
 
 Every decomposition $\rho = \sum_i p_i |\psi_i\rangle\langle\psi_i|$ gives an upper bound
 $\widehat F(\rho) \le \sum_i p_i F(\alpha_i)$, with $\alpha_i$ the entanglement spectrum of

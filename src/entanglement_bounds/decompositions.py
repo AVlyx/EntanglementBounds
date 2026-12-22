@@ -21,16 +21,26 @@ decomposition is unique when the $|\psi_i\rangle\langle\psi_i|$ are linearly ind
 The repaired decomposition is a genuine decomposition of $\rho$ (up to rounding, reported as
 ``rho_error``), whatever the quality of the fit, so every average over it is an upper bound on
 the corresponding convex roof.
+
+When the optimum is reached by many decompositions, the solver returns a mixture of them, of
+too high rank to be extracted well; `reduce_rank` first moves the solution to a low-rank point
+of the optimal face. The steps are also available separately: `decompose_tensor_power` for an
+operator that does not come from a `Relaxation`, and `repair_decomposition` for step 3.
 """
 
 from __future__ import annotations
 
+import warnings
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from functools import reduce
+from typing import Any
 
+import cvxpy as cp
 import numpy as np
 
 from .relaxation import Relaxation
+from .solvers import default_solver
 
 
 @dataclass(frozen=True)
@@ -92,12 +102,227 @@ def extract_decomposition(
         raise ValueError(f"extracting a decomposition needs k >= 3, but k = {relaxation.k}.")
     if any(Y.value is None for Y in relaxation.variables):
         raise ValueError("the relaxation has not been solved.")
-    return decompose_tensor_power(
-        full_copies(relaxation), relaxation.k, relaxation._rho_r, relaxation._support, rank_tol, restarts, seed
+    return _decompose(
+        _full_copies(relaxation), relaxation.k, relaxation._rho_r, relaxation._support, rank_tol, restarts, seed
     )
 
 
-def full_copies(relaxation: Relaxation) -> np.ndarray:
+def decompose_tensor_power(
+    omega: np.ndarray,
+    rho: np.ndarray,
+    k: int,
+    *,
+    rank_tol: float = 1e-6,
+    restarts: int = 5,
+    seed: int = 0,
+    tol: float = 1e-9,
+) -> Decomposition | None:
+    r"""A decomposition of $\rho$ from an operator $\Omega \approx \sum_i p_i |\psi_i\rangle\langle\psi_i|^{\otimes k}$.
+
+    The same extraction as `extract_decomposition`, for an operator that does not come from a
+    `Relaxation` (another solver, or a model of the decomposition). $\Omega$ is restricted to
+    $(\mathrm{supp}\,\rho)^{\otimes k}$, decomposed, and the result repaired into an exact
+    decomposition of $\rho$ with `repair_decomposition`.
+
+    Args:
+        omega: $\Omega$ on $(\mathbb{C}^D)^{\otimes k}$, a $D^k \times D^k$ positive matrix of unit
+            trace, with $D$ the dimension of $\rho$.
+        rho: the $D \times D$ density matrix.
+        k: the number of copies, at least 3.
+        rank_tol: eigenvalues of $\Omega$ below ``rank_tol`` times the largest are treated as zero;
+            the number of terms is the rank of $\Omega$.
+        restarts: the number of random starts of Jennrich's algorithm; the best fit is kept.
+        seed: seed of the random starts.
+        tol: eigenvalues of $\rho$ below ``tol`` are treated as zero.
+
+    Returns:
+        The repaired `Decomposition`, or ``None`` when $\Omega$ has more than $r^2$ terms
+        ($r = \mathrm{rank}\,\rho$) or the fitted states do not span $\mathrm{supp}\,\rho$.
+
+    Examples:
+        >>> import numpy as np
+        >>> from functools import reduce
+        >>> states = np.array([[1, 0, 0, 0], [0, 0, 0, 1], [1, 0, 0, 1] / np.sqrt(2)]).T
+        >>> p = np.array([0.5, 0.3, 0.2])
+        >>> rho = (states * p) @ states.T
+        >>> omega = sum(w * reduce(np.kron, [np.outer(s, s)] * 3) for w, s in zip(p, states.T))
+        >>> d = decompose_tensor_power(omega, rho, 3)
+        >>> np.sort(np.round(d.probabilities, 8)), d.rho_error < 1e-12
+        (array([0.2, 0.3, 0.5]), True)
+    """
+    k = int(k)
+    if k < 3:
+        raise ValueError(f"extracting a decomposition needs k >= 3, but k = {k}.")
+    rho = np.asarray(rho)
+    D = rho.shape[0]
+    omega = np.asarray(omega)
+    if omega.shape != (D**k, D**k):
+        raise ValueError(f"omega must be {D**k} x {D**k} for k = {k} copies of C^{D}, not {omega.shape}.")
+    support, rho_r = _support_of(rho, tol)
+    if support is not None:
+        Uk = reduce(np.kron, [support] * k)
+        omega = Uk.conj().T @ omega @ Uk
+    return _decompose(omega, k, rho_r, support, rank_tol, restarts, seed)
+
+
+def repair_decomposition(
+    probabilities: np.ndarray, states: np.ndarray, rho: np.ndarray, *, tol: float = 1e-9
+) -> Decomposition | None:
+    r"""Turn an approximate decomposition of $\rho$ into an exact one.
+
+    The ensemble $\{p_i, |c_i\rangle\}$ decomposes some $\sigma = \sum_i p_i |c_i\rangle\langle c_i|$
+    close to $\rho$. The vectors $|\varphi_i\rangle = \rho^{1/2}\sigma^{-1/2}\sqrt{p_i}\,|c_i\rangle$
+    (on $\mathrm{supp}\,\rho$) satisfy $\sum_i |\varphi_i\rangle\langle\varphi_i| = \rho$ exactly
+    whenever $\sigma$ is invertible on $\mathrm{supp}\,\rho$, and stay close to the $\sqrt{p_i}|c_i\rangle$
+    when $\sigma \approx \rho$.
+
+    Args:
+        probabilities: the weights $p_i$.
+        states: the vectors $|c_i\rangle$, one per column ($D \times n$).
+        rho: the $D \times D$ density matrix.
+        tol: eigenvalues of $\rho$ below ``tol`` are treated as zero.
+
+    Returns:
+        The exact `Decomposition` (its ``rho_error`` is rounding only), or ``None`` when
+        $\sigma$ is singular on $\mathrm{supp}\,\rho$.
+
+    Examples:
+        >>> import numpy as np
+        >>> rho = np.diag([0.6, 0.4])
+        >>> d = repair_decomposition([0.5, 0.5], np.eye(2), rho)    # sigma = I/2, not rho
+        >>> np.round(d.probabilities, 12), d.rho_error < 1e-15
+        (array([0.6, 0.4]), True)
+    """
+    rho = np.asarray(rho)
+    states = np.asarray(states)
+    p = np.asarray(probabilities, dtype=float)
+    support, rho_r = _support_of(rho, tol)
+    C = states if support is None else support.conj().T @ states
+    norms = np.linalg.norm(C, axis=0)
+    keep = norms > 1e-12
+    return _repair(p[keep], C[:, keep] / norms[keep], rho_r, support, 0.0)
+
+
+def reduce_rank(
+    relaxation: Relaxation,
+    constraints: Iterable[cp.Constraint] = (),
+    *,
+    iterations: int = 6,
+    delta: float = 1e-2,
+    perturbation: float = 0.1,
+    rank_tol: float = 1e-6,
+    seed: int = 0,
+    solver: str | Any | None = None,
+    **solver_options: Any,
+) -> Iterator[int]:
+    r"""Lower the rank of the full copies $\Omega_k$ of a solved relaxation, keeping ``constraints``.
+
+    An interior-point solver returns a solution of maximal rank on the optimal face, which mixes
+    all the optimal decompositions, and a mixture of too many terms cannot be extracted.
+    Reweighted trace minimization pushes it towards a vertex of the face: each step solves
+
+    $$
+    \min\ \mathrm{tr}(W_t\, \Omega_k) \quad\text{s.t. the relaxation and ``constraints``},
+    \qquad W_t \propto (\Omega_k^{(t)} + \delta\, \mathbb{1})^{-1},
+    $$
+
+    where $\Omega_k^{(t)}$ is the previous solution, so that small eigenvalues are pushed to zero.
+    A random positive matrix of relative size ``perturbation`` is added to $W_t$: minimizing a
+    generic linear function over the optimal face ends at a vertex, which has low rank, and it
+    breaks the symmetry of solutions such as $\Omega_k \propto \mathbb{1}$, where
+    $\mathrm{tr}(W_t\,\Omega_k)$ would otherwise be constant.
+    ``constraints`` keep the solution (nearly) optimal, for instance
+    ``[R.expectation(P) <= value + 1e-6]`` after ``value = R.minimize(P).value``.
+
+    This is a generator: after each step the relaxation holds the new solution, and it yields
+    the rank of $\Omega_k$, so that the caller can extract a decomposition, and stop, at every
+    step. It stops by itself after ``iterations`` steps, when $\Omega_k$ no longer changes, or
+    when a solve fails.
+
+    Args:
+        relaxation: a solved `Relaxation` (its variables hold a solution).
+        constraints: extra cvxpy constraints, which may involve other variables.
+        iterations: the largest number of steps.
+        delta: the regularization $\delta$ of the weights.
+        perturbation: the relative size of the random part of the weights (0 for none).
+        rank_tol: eigenvalues of $\Omega_k$ below ``rank_tol`` count as zero in the rank.
+        seed: seed of the random part of the weights.
+        solver: a cvxpy solver; `default_solver()` when omitted.
+        **solver_options: passed to ``cvxpy.Problem.solve``.
+
+    Yields:
+        The rank of $\Omega_k$ after each step.
+
+    Examples:
+        The maximally mixed two-qubit state has many product decompositions, so the roof of the
+        linear entropy (0) is reached on a large face. The first solution mixes them, with
+        $\Omega_3$ of rank 16, and the decomposition extracted from it is far from optimal:
+
+        >>> import numpy as np
+        >>> from entanglement_bounds import Relaxation, linear_entropy
+        >>> R = Relaxation(np.eye(4) / 4, (2, 2), k=3)
+        >>> P, S_L = linear_entropy(), lambda a: 1 - np.sum(a**2)
+        >>> value = R.minimize(P).value
+        >>> extract_decomposition(R).average(S_L, (2, 2)) > 1e-3
+        True
+        >>> ranks = list(reduce_rank(R, [R.expectation(P) <= value + 1e-6]))
+        >>> ranks[-1]                      # four product states, an orthonormal product basis
+        4
+        >>> extract_decomposition(R).average(S_L, (2, 2)) < 1e-5
+        True
+    """
+    R = relaxation
+    if any(Y.value is None for Y in R.variables):
+        raise ValueError("the relaxation has not been solved.")
+    S = R._S
+    W = cp.Parameter((S, S), symmetric=R.is_real, hermitian=not R.is_real)
+    omega = 0
+    for mu, Y in zip(R.blocks, R.variables):
+        f, w = len(R._schur[mu]), R._schur[mu][0].shape[1]
+        omega = omega + f * (cp.partial_trace(Y, [S, w], axis=1) if w > 1 else Y)
+    objective = cp.trace(W @ omega) if R.is_real else cp.real(cp.trace(W @ omega))
+    problem = cp.Problem(cp.Minimize(objective), R.constraints + list(constraints))
+    solver = solver or default_solver()
+    rng = np.random.default_rng(seed)
+    current = _omega_sym(R)
+    for _ in range(iterations):
+        Winv = np.linalg.inv(current + delta * np.eye(S))
+        Winv = (Winv + Winv.conj().T) / 2
+        Winv = Winv / np.linalg.norm(Winv, 2)
+        if perturbation > 0:
+            G = rng.normal(size=(S, S)) + (0 if R.is_real else 1j * rng.normal(size=(S, S)))
+            G = G @ G.conj().T
+            Winv = Winv + perturbation * G / np.linalg.norm(G, 2)
+        W.value = Winv.real if R.is_real else Winv
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                problem.solve(solver=solver, **solver_options)
+            except cp.SolverError:
+                return
+        if problem.status not in (cp.OPTIMAL, cp.OPTIMAL_INACCURATE):
+            return
+        previous, current = current, _omega_sym(R)
+        yield _rank(current, rank_tol)
+        if np.linalg.norm(current - previous) < 1e-7:
+            return
+
+
+def _rank(omega: np.ndarray, rank_tol: float) -> int:
+    return int(np.count_nonzero(np.linalg.eigvalsh(omega) > rank_tol))
+
+
+def _support_of(rho: np.ndarray, tol: float) -> tuple[np.ndarray | None, np.ndarray]:
+    """The isometry onto supp(rho) (None when rho has full rank) and rho on it."""
+    w, V = np.linalg.eigh(rho)
+    keep = w > tol
+    if keep.all():
+        return None, rho
+    U = V[:, keep]
+    return U, np.diag(w[keep]).astype(rho.dtype)
+
+
+def _full_copies(relaxation: Relaxation) -> np.ndarray:
     r"""$\Omega_k$ on $(\mathbb{C}^r)^{\otimes k}$ at the current value of the relaxation (extra copies traced out)."""
     omega = _omega_sym(relaxation)
     Vk = relaxation._Vk  # S x r^k, its rows an orthonormal basis of Sym^k(C^r)
@@ -115,7 +340,7 @@ def _omega_sym(R: Relaxation) -> np.ndarray:
     return omega.real if R.is_real else omega
 
 
-def decompose_tensor_power(
+def _decompose(
     omega: np.ndarray,
     k: int,
     rho_r: np.ndarray,
@@ -124,7 +349,7 @@ def decompose_tensor_power(
     restarts: int = 5,
     seed: int = 0,
 ) -> Decomposition | None:
-    r"""Decompose $\Omega_k \approx \sum_i p_i (|c_i\rangle\langle c_i|)^{\otimes k}$, then repair it.
+    r"""Decompose $\Omega_k \approx \sum_i p_i (|c_i\rangle\langle c_i|)^{\otimes k}$ on the support, then repair it.
 
     Args:
         omega: $\Omega_k$, an $r^k \times r^k$ positive matrix of unit trace.

@@ -2,7 +2,7 @@
 site_name = "entanglement-bounds"
 site_url = "https://avlyx.github.io/EntanglementBounds/"
 site_description = "Converging SDP lower bounds on entanglement measures of mixed states, from Schur–Weyl duality."
-site_author = "Anton Van Cleemput"
+site_author = "Anton Van Cleemput, Otfried Gühne and Albert Rico"
 copyright = "Copyright &copy; 2026 Anton Van Cleemput — released under the <a href=\"https://github.com/AVlyx/EntanglementBounds/blob/main/LICENSE\">MIT License</a>"
 
 repo_url = "https://github.com/AVlyx/EntanglementBounds"
@@ -27,7 +27,7 @@ nav = [
     { "Relaxation" = "reference/relaxation.md" },
     { "Non-polynomial bounds" = "reference/spectral.md" },
     { "The excess" = "reference/excess.md" },
-    { "Upper bounds" = "reference/upper.md" },
+    { "Upper bounds (HJW descent)" = "reference/upper.md" },
     { "LOCC conversion" = "reference/locc.md" },
     { "Decompositions" = "reference/decompositions.md" },
     { "Spectral functions" = "reference/functions.md" },

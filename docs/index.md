@@ -6,7 +6,7 @@ the state's decompositions.
 
 This is the reference implementation of
 
-> A. van Cleemput, O. Gühne and A. Rico,
+> A. Van Cleemput, O. Gühne and A. Rico,
 > *Entanglement measures and LOCC conversion criteria from Schur–Weyl duality*,
 > [arXiv:2610.37785](https://arxiv.org/abs/2610.37785) (2026).
 
@@ -72,9 +72,9 @@ given state.
 | [`Relaxation`](reference/relaxation.md), [`polynomial_lower_bound`](reference/relaxation.md#entanglement_bounds.relaxation.polynomial_lower_bound) | the SDP hierarchy at level $(k, m)$, with all the symmetry reductions of the paper |
 | [`spectral_lower_bound`](reference/spectral.md) | bounds for non-polynomial measures: entanglement of formation, Vidal's monotones, Rényi entropies |
 | [`largest_excess`](guide/nonpolynomial.md#the-excess-epsilon) | the excess of a polynomial over a function, searched or proven, so that the non-polynomial bounds are proofs |
-| [`roof_upper_bound`](guide/upper-bounds.md) | upper bounds on convex roofs, by gradient descent over decompositions |
+| [`roof_upper_bound`](guide/upper-bounds.md) | upper bounds on convex roofs, by HJW gradient descent over decompositions |
 | [`locc_conversion`](guide/locc.md) | whether a pure state converts into a mixed state by LOCC, with a certificate either way |
-| [`extract_decomposition`](reference/decompositions.md) | decompositions of the state extracted from a solved relaxation |
+| [`extract_decomposition`](guide/upper-bounds.md#extraction-from-the-sdp), [`reduce_rank`](guide/upper-bounds.md#rank-reduction) | decompositions of the state extracted from a solved relaxation, after lowering its rank |
 | [`QICS`](reference/solvers.md) | a cvxpy interface to the QICS interior-point solver, the default |
 
 The SDPs are written with [cvxpy](https://www.cvxpy.org), so a `Relaxation` can be combined

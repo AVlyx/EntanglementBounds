@@ -2,13 +2,13 @@
 
 If this package is useful in your research, please cite the paper:
 
-> A. van Cleemput, O. Gühne and A. Rico, *Entanglement measures and LOCC conversion criteria
+> A. Van Cleemput, O. Gühne and A. Rico, *Entanglement measures and LOCC conversion criteria
 > from Schur–Weyl duality*, [arXiv:2610.37785](https://arxiv.org/abs/2610.37785) (2026).
 
 ```bibtex
-@misc{vanCleemput2026entanglement,
+@misc{VanCleemput2026entanglement,
   title         = {Entanglement measures and {LOCC} conversion criteria from {Schur}--{Weyl} duality},
-  author        = {van Cleemput, Anton and G{\"u}hne, Otfried and Rico, Albert},
+  author        = {Van Cleemput, Anton and G{\"u}hne, Otfried and Rico, Albert},
   year          = {2026},
   eprint        = {2610.37785},
   archivePrefix = {arXiv},

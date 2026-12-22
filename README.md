@@ -5,7 +5,7 @@ programming hierarchy over the entanglement spectra of their decompositions.
 
 This is the reference implementation of
 
-> A. van Cleemput, O. Gühne and A. Rico, *Entanglement measures and LOCC conversion criteria
+> A. Van Cleemput, O. Gühne and A. Rico, *Entanglement measures and LOCC conversion criteria
 > from Schur–Weyl duality*, [arXiv:2610.37785](https://arxiv.org/abs/2610.37785) (2026).
 
 **Documentation:** https://avlyx.github.io/EntanglementBounds/
@@ -24,8 +24,8 @@ state. This package bounds the convex roof from below:
 
 The excess $\epsilon = \max (P - F)$ of the polynomials over the functions they bound can be
 **proven** rather than only searched for (for concave $F$), so that the bounds are proofs. Convex
-roofs are also bounded from **above**, by explicit decompositions found by gradient descent or
-extracted from the SDP solution.
+roofs are also bounded from **above**, by explicit decompositions found by HJW gradient descent
+or extracted from the SDP solution (with rank reduction).
 
 It also decides whether a pure state **can be converted into a mixed state by LOCC**: impossible,
 certified by the joint SDP over all of Vidal's monotones, or possible, certified by a
@@ -78,9 +78,9 @@ zensical serve
 ## Citing
 
 ```bibtex
-@misc{vanCleemput2026entanglement,
+@misc{VanCleemput2026entanglement,
   title         = {Entanglement measures and {LOCC} conversion criteria from {Schur}--{Weyl} duality},
-  author        = {van Cleemput, Anton and G{\"u}hne, Otfried and Rico, Albert},
+  author        = {Van Cleemput, Anton and G{\"u}hne, Otfried and Rico, Albert},
   year          = {2026},
   eprint        = {2610.37785},
   archivePrefix = {arXiv},

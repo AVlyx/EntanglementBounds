@@ -12,7 +12,7 @@ $$
 an optimization over all decompositions of $\rho$. This package computes lower bounds on
 $\widehat F(\rho)$ that converge to it, with the method of
 
-> A. van Cleemput, O. Gühne and A. Rico, *Entanglement measures and LOCC conversion
+> A. Van Cleemput, O. Gühne and A. Rico, *Entanglement measures and LOCC conversion
 > criteria from Schur–Weyl duality*, [arXiv:2610.37785](https://arxiv.org/abs/2610.37785).
 
 The main entry points:
@@ -25,7 +25,9 @@ The main entry points:
   found by search or proven for concave $F$;
 * `roof_upper_bound`: upper bounds on convex roofs, by gradient descent over decompositions;
 * `locc_conversion`: certificates that a pure state can or cannot be converted into a
-  mixed state by LOCC, and `extract_decomposition` for the decompositions behind them;
+  mixed state by LOCC;
+* `extract_decomposition`, `decompose_tensor_power`, `reduce_rank` and `repair_decomposition`:
+  decompositions of $\rho$ extracted from the SDP solution (or any tensor power);
 * `QICS`: a cvxpy interface to the interior-point solver used by default.
 
 ```python
@@ -43,7 +45,13 @@ The representation theory (isotypic projectors, the Schur transform, characters,
 numbers, Schur polynomials and the `SymmetricPolynomial` class) comes from [schur-weyl](https://github.com/AVlyx/schur-weyl).
 """
 
-from .decompositions import Decomposition, extract_decomposition
+from .decompositions import (
+    Decomposition,
+    decompose_tensor_power,
+    extract_decomposition,
+    reduce_rank,
+    repair_decomposition,
+)
 from .excess import Excess, largest_excess
 from .functions import entanglement_entropy, renyi_entropy, vidal_monotone
 from .locc import LOCCResult, locc_conversion
@@ -71,6 +79,7 @@ __all__ = [
     "SpectralBound",
     "SymmetricPolynomial",
     "UpperBound",
+    "decompose_tensor_power",
     "default_solver",
     "elementary_symmetric",
     "entanglement_entropy",
@@ -80,7 +89,9 @@ __all__ = [
     "locc_conversion",
     "polynomial_lower_bound",
     "power_sum",
+    "reduce_rank",
     "renyi_entropy",
+    "repair_decomposition",
     "roof_upper_bound",
     "schmidt_witness",
     "spectral_lower_bound",

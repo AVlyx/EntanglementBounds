@@ -10,6 +10,16 @@ abstract: >-
 authors:
   - family-names: Van Cleemput
     given-names: Anton
+    affiliation: "Sorbonne Université, CNRS, LIP6, F-75005 Paris, France; Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
+    orcid: "https://orcid.org/0009-0005-3744-3774"
+  - family-names: Gühne
+    given-names: Otfried
+    affiliation: "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
+    orcid: "https://orcid.org/0000-0002-6033-0867"
+  - family-names: Rico
+    given-names: Albert
+    affiliation: "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
+    orcid: "https://orcid.org/0000-0001-8211-499X"
 version: 0.1.0
 license: MIT
 repository-code: "https://github.com/AVlyx/EntanglementBounds"
@@ -25,12 +35,18 @@ preferred-citation:
   type: article
   title: "Entanglement measures and LOCC conversion criteria from Schur–Weyl duality"
   authors:
-    - family-names: van Cleemput
+    - family-names: Van Cleemput
       given-names: Anton
+      affiliation: "Sorbonne Université, CNRS, LIP6, F-75005 Paris, France; Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
+      orcid: "https://orcid.org/0009-0005-3744-3774"
     - family-names: Gühne
       given-names: Otfried
+      affiliation: "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
+      orcid: "https://orcid.org/0000-0002-6033-0867"
     - family-names: Rico
       given-names: Albert
+      affiliation: "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
+      orcid: "https://orcid.org/0000-0001-8211-499X"
   year: 2026
   doi: 10.48550/arXiv.2610.37785
   url: "https://arxiv.org/abs/2610.37785"
