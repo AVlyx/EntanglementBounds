@@ -70,9 +70,67 @@ constraints.
 4. add the points where $P - F >$ `tol` and go back to 2, until there are none.
 
 Finally, an independent, larger search estimates $\epsilon = \max_\alpha (P - F)$, and the
-returned value is the SDP value minus $\epsilon$, since $P - \epsilon \le F$ everywhere. This
-last step is a numerical search, not a proof: `bound.excess` and `bound.polynomial` are
-returned so the claim $P - \epsilon \le F$ can be checked independently.
+returned value is the SDP value minus $\epsilon$, since $P - \epsilon \le F$ everywhere. By
+default this last step is a numerical search, not a proof. With `certify=True` it is replaced by
+a proven bound on $\epsilon$, described below.
+
+## The excess $\epsilon$
+
+`largest_excess` computes $\epsilon = \max_\alpha \big(P(\alpha) - F(\alpha)\big)$ for any
+polynomial and function, for instance to check the polynomial returned by a bound:
+
+```python
+from entanglement_bounds import largest_excess
+
+result = largest_excess(bound.polynomial, entanglement_entropy, 2, certify=True)
+result.value      # 9.2e-10   the largest P - F found, so epsilon >= 9.2e-10
+result.spectrum   # [1, 0]    where it is reached
+result.bound      # 8.8e-07   proven: epsilon <= 8.8e-07
+result.cells      # 37        sub-simplices examined
+```
+
+The last argument is the length of the spectra, $r_A = \mathrm{rank}\,\rho_A$ (here 2).
+
+The **search** (`value`) evaluates $P - F$ at random spectra on every face of the simplex
+and refines the best ones locally. It finds the maximum in practice, but cannot exclude a
+larger value elsewhere.
+
+The local refinement works on the sorted spectra of a face, which loses nothing since $P$ and
+$F$ are symmetric. When $\nabla F$ is known, it is a gradient method (SLSQP), which refines
+30 starts; otherwise it is the derivative-free Nelder–Mead, with 10 starts. The functions of
+this package carry their gradient as the attribute `gradient`. For your own function, pass
+`gradient=` to `largest_excess` or `spectral_lower_bound`, or set the attribute. On the sorted
+spectra Vidal's monotones are linear, so their kinks do no harm. With gradients the search is
+3 to 6 times faster. It is also more reliable for long spectra: in 8 dimensions, 10
+derivative-free starts sometimes stop at a lower local maximum.
+
+The **certificate** (`bound`, with `certify=True`) is a proof, for functions $F$ that are
+**concave** on the simplex: the entropy, the Rényi entropies with $q \le 1$ and Vidal's
+monotones. Both functions are symmetric, so it works on the sorted spectra, a simplex with
+vertices $v_j = (1/j, \dots, 1/j, 0, \dots, 0)$. On any sub-simplex with vertices $w_i$:
+
+- $P$ is at most the largest of its Bernstein coefficients on the sub-simplex;
+- $F$ is at least the linear interpolation $\sum_i b_i F(w_i)$ of its values at the
+  vertices, because it is concave.
+
+Together these bound $P - F$ on the sub-simplex. The sub-simplex with the largest bound is split
+in two at the midpoint of its longest edge (the Bernstein coefficients of the halves follow
+exactly from de Casteljau's algorithm), until every bound is within `atol` (default $10^{-6}$) of
+the largest value found. Both estimates become exact as the sub-simplices shrink, so the bound
+converges to $\epsilon$. If `max_cells` is reached first, the bound is still valid, only looser.
+
+`spectral_lower_bound(..., certify=True)` subtracts this proven bound instead of the searched
+value, which costs at most `atol`:
+
+```python
+certified = spectral_lower_bound(rho, (2, 2), entanglement_entropy, k=2, m=4, certify=True)
+certified.value       # 0.52176610   proven, versus 0.52176698 from the search
+certified.certified   # True
+```
+
+The same option of `locc_conversion` proves the excesses $\epsilon_j$ of the impossibility
+certificate. Vidal's monotones are linear on the sorted spectra, so this costs very little.
+Up to the accuracy of the SDP solver, the bounds are then proven.
 
 !!! tip "Reusing the relaxation"
     The SDP constraints only depend on the state and the level, so pass the same

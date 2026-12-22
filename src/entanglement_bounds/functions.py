@@ -9,6 +9,9 @@ entanglement measures:
 | `entanglement_entropy` | entanglement of formation $E_F$ |
 | `vidal_monotone(j)` | Vidal's monotone $E_j$, which decide pure-to-mixed LOCC conversion |
 | `renyi_entropy(q)` | Rényi entanglement of formation (concave for $0 < q \le 1$) |
+
+Each also carries its gradient as the attribute ``gradient``, which `roof_upper_bound` uses for
+its descent (other functions are differentiated numerically).
 """
 
 from __future__ import annotations
@@ -33,6 +36,14 @@ def entanglement_entropy(spectrum, base: float = 2.0) -> float:
     return float(-np.sum(a * np.log(a)) / math.log(base)) + 0.0  # + 0.0 turns -0.0 into 0.0
 
 
+def _entropy_gradient(spectrum, base: float = 2.0) -> np.ndarray:
+    a = np.maximum(np.asarray(spectrum, dtype=float), 1e-300)  # the gradient diverges at 0
+    return -(np.log(a) + 1.0) / math.log(base)
+
+
+entanglement_entropy.gradient = _entropy_gradient
+
+
 def vidal_monotone(j: int) -> Callable[[np.ndarray], float]:
     r"""$E_j(\alpha) = 1 - \sum_{i \le j} \alpha_i^\downarrow$, the sum of all but the $j$ largest Schmidt coefficients.
 
@@ -50,7 +61,14 @@ def vidal_monotone(j: int) -> Callable[[np.ndarray], float]:
         a = np.sort(np.asarray(spectrum, dtype=float))[::-1]
         return float(1.0 - a[:j].sum())
 
+    def gradient(spectrum) -> np.ndarray:
+        a = np.asarray(spectrum, dtype=float)
+        out = np.zeros_like(a)
+        out[np.argsort(-a, kind="stable")[:j]] = -1.0
+        return out
+
     E.__name__ = f"vidal_monotone_{j}"
+    E.gradient = gradient
     return E
 
 
@@ -62,12 +80,24 @@ def renyi_entropy(q: float, base: float = 2.0) -> Callable[[np.ndarray], float]:
         1.0
     """
     if q == 1:
-        return lambda spectrum: entanglement_entropy(spectrum, base)
 
-    def S(spectrum) -> float:
-        a = np.asarray(spectrum, dtype=float)
-        a = a[a > 0]
-        return float(math.log(np.sum(a**q)) / ((1 - q) * math.log(base)))
+        def S(spectrum) -> float:
+            return entanglement_entropy(spectrum, base)
+
+        def gradient(spectrum) -> np.ndarray:
+            return _entropy_gradient(spectrum, base)
+
+    else:
+
+        def S(spectrum) -> float:
+            a = np.asarray(spectrum, dtype=float)
+            a = a[a > 0]
+            return float(math.log(np.sum(a**q)) / ((1 - q) * math.log(base)))
+
+        def gradient(spectrum) -> np.ndarray:
+            a = np.maximum(np.asarray(spectrum, dtype=float), 1e-300)
+            return q * a ** (q - 1) / (np.sum(a**q) * (1 - q) * math.log(base))
 
     S.__name__ = f"renyi_entropy_{q}"
+    S.gradient = gradient
     return S

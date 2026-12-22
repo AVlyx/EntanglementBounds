@@ -85,9 +85,10 @@ def test_maximally_entangled_target_is_excluded():
     assert 0.26 < result.value <= 2 / 3 - 0.4 + 1e-7
 
 
-def test_mixed_target_is_excluded():
-    result = locc_conversion(PSI, figure4_target(0.8, math.pi / 4), (3, 3), k=2)
-    assert result.impossible
+@pytest.mark.parametrize("certify", [False, True])
+def test_mixed_target_is_excluded(certify):
+    result = locc_conversion(PSI, figure4_target(0.8, math.pi / 4), (3, 3), k=2, certify=certify)
+    assert result.impossible and result.certified == certify
     assert result.value == pytest.approx(0.0263, abs=1e-3)
     assert sum(result.weights) == pytest.approx(1.0, abs=1e-6)
 

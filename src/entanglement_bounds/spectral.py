@@ -28,7 +28,8 @@ constraints.
 then repeatedly searches the simplex for the spectra where the current $P$ exceeds $F$ most,
 adds them and solves again. Finally the largest excess $\epsilon = \max_\alpha (P - F)$ found by
 an independent search is subtracted, since $P - \epsilon \le F$. The search is numerical, so
-$\epsilon$ is numerical evidence rather than a proof.
+this $\epsilon$ is numerical evidence rather than a proof; with ``certify=True`` it is replaced by
+a proven upper bound on $\epsilon$ from `largest_excess`, for concave $F$.
 """
 
 from __future__ import annotations
@@ -40,9 +41,9 @@ from typing import Any
 
 import cvxpy as cp
 import numpy as np
-import scipy.optimize
 from schur_weyl import SymmetricPolynomial, partitions, schur_polynomials
 
+from .excess import certified_excess, search
 from .relaxation import Cut, Relaxation
 from .solvers import default_solver
 
@@ -56,7 +57,8 @@ class SpectralBound:
     sdp_value: float
     """The optimal value of the SDP on the final set of points."""
     excess: float
-    r"""$\max(0, \max_\alpha P(\alpha) - F(\alpha))$ over the final search."""
+    r"""$\max(0, \epsilon)$ with $\epsilon = \max_\alpha P(\alpha) - F(\alpha)$: the largest value found by
+    the final search, or the certified upper bound when ``certified``."""
     polynomial: SymmetricPolynomial
     r"""The optimal polynomial $P \le F + $ ``excess``, homogeneous of degree $n$ in the Schur basis."""
     rounds: int
@@ -67,6 +69,8 @@ class SpectralBound:
     """The cvxpy status of the last solve."""
     problem: cp.Problem | None = field(default=None, repr=False)
     """The last cvxpy problem solved."""
+    certified: bool = False
+    """Whether ``excess`` is a proven upper bound on $\\epsilon$ (``certify=True``) rather than found by search."""
 
 
 def spectral_lower_bound(
@@ -83,6 +87,8 @@ def spectral_lower_bound(
     max_rounds: int = 30,
     samples: int = 20000,
     seed: int = 0,
+    certify: bool = False,
+    gradient: Callable[[np.ndarray], np.ndarray] | None = None,
     relaxation: Relaxation | None = None,
     solver: str | Any | None = None,
     **solver_options: Any,
@@ -105,6 +111,12 @@ def spectral_lower_bound(
         max_rounds: the largest number of SDPs solved.
         samples: the number of random spectra in each search for the largest excess.
         seed: seed of the random search.
+        certify: prove the excess $\epsilon$ with `largest_excess` instead of only searching for it,
+            so that ``value`` is a proven lower bound (up to the solver's accuracy). This needs $F$ to
+            be concave on the simplex, as the entropy and Vidal's monotones are.
+        gradient: $\nabla F$ (a function of the spectrum returning an array of length $d_A$), which
+            speeds up the search for the excess; defaults to the attribute ``gradient`` of
+            ``function``, which the functions of this package have.
         relaxation: a `Relaxation` to reuse (built from the other arguments if omitted).
         solver: a cvxpy solver; `default_solver()` when omitted.
         **solver_options: passed to ``cvxpy.Problem.solve``.
@@ -137,6 +149,15 @@ def spectral_lower_bound(
         padded[:, :rA] = points
         return np.array([float(function(x)) for x in padded])
 
+    gradient = gradient if gradient is not None else getattr(function, "gradient", None)
+    dF = None
+    if gradient is not None:
+
+        def dF(x: np.ndarray) -> np.ndarray:
+            padded = np.zeros(dA)
+            padded[:rA] = x
+            return np.asarray(gradient(padded), dtype=float)[:rA]
+
     points = _lattice(rA, n, resolution)
     values = F(points)
     scale = max(1.0, float(np.abs(values).max()))
@@ -153,7 +174,7 @@ def spectral_lower_bound(
             raise RuntimeError(f"the SDP finished with status {problem.status!r}.")
         # Stationarity in y: F(alpha_g) + sum_lam nu_lam s_lam(alpha_g) >= 0, so P = -nu.
         P = SymmetricPolynomial(dict(zip(lams, (-np.asarray(match.dual_value, dtype=float)).tolist())))
-        new = _largest_excess(P, F, rA, rng, samples, points)
+        new = search(P, F, rA, rng, samples, points, gradient=dF)
         new = new[new[:, -1] > tol * scale]
         if len(new) == 0:
             break
@@ -162,10 +183,22 @@ def spectral_lower_bound(
     else:
         warnings.warn(f"P - F still exceeds tol after {max_rounds} rounds.", RuntimeWarning, stacklevel=2)
 
-    final = _largest_excess(P, F, rA, np.random.default_rng(seed + 1), 5 * samples, points)
-    excess = max(0.0, float(final[:, -1].max()) if len(final) else 0.0)
+    final = search(P, F, rA, np.random.default_rng(seed + 1), 5 * samples, points, gradient=dF)
+    excess = float(final[:, -1].max())
+    if certify:
+        best = int(np.argmax(final[:, -1]))
+        excess, _, converged, *_ = certified_excess(P, F, rA, excess, final[best, :-1], 1e-6, 200_000)
+        if not converged:
+            warnings.warn(
+                "the certificate of the excess did not reach 1e-6; the bound is valid but looser.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+    excess = max(0.0, excess)
     sdp_value = float(problem.value)
-    return SpectralBound(sdp_value - excess, sdp_value, excess, P, rounds, points, str(problem.status), problem)
+    return SpectralBound(
+        sdp_value - excess, sdp_value, excess, P, rounds, points, str(problem.status), problem, certify
+    )
 
 
 def _lattice(d: int, n: int, resolution: int | None, max_points: int = 300) -> np.ndarray:
@@ -178,52 +211,3 @@ def _lattice(d: int, n: int, resolution: int | None, max_points: int = 300) -> n
     for lam in partitions(resolution, max_height=d):
         rows.append(list(lam) + [0] * (d - len(lam)))
     return np.array(rows, dtype=float) / resolution
-
-
-def _largest_excess(P, F, d, rng, samples, known, keep=10) -> np.ndarray:
-    r"""Spectra where $P - F$ is largest, refined by local search, as rows ``[alpha..., P(alpha) - F(alpha)]``.
-
-    Candidates are random spectra (uniform, and on every face of the simplex, since excesses of
-    non-smooth $F$ like the entropy sit near the boundary) together with the ``known`` points.
-    """
-    candidates = [known]
-    for support in range(1, d + 1):
-        x = np.zeros((samples // d + 1, d))
-        x[:, :support] = rng.dirichlet(np.ones(support), size=len(x))
-        candidates.append(x)
-    X = -np.sort(-np.vstack(candidates), axis=1)
-    excess = P.values(X) - F(X)
-    best = np.argsort(excess)[::-1][:keep]
-    out = []
-    for t in best:
-        x, value = _refine(P, F, X[t], excess[t])
-        out.append(np.concatenate([x, [value]]))
-    out = np.array(out)
-    # Drop near-duplicates.
-    _, unique = np.unique(np.round(out[:, :-1], 9), axis=0, return_index=True)
-    return out[np.sort(unique)]
-
-
-def _refine(P, F, x0, value0):
-    """Local maximization of P - F from x0 over the face of the simplex that contains x0."""
-    support = x0 > 0
-    if support.sum() <= 1:
-        return x0, value0
-    d = len(x0)
-
-    def embed(z):
-        w = np.abs(z)
-        x = np.zeros(d)
-        x[support] = w / w.sum()
-        return -np.sort(-x)
-
-    def objective(z):
-        x = embed(z)
-        return -(P.values(x[None])[0] - F(x[None])[0])
-
-    res = scipy.optimize.minimize(
-        objective, x0[support], method="Nelder-Mead", options={"xatol": 1e-10, "fatol": 1e-13, "maxiter": 400}
-    )
-    if -res.fun > value0:
-        return embed(res.x), float(-res.fun)
-    return x0, value0

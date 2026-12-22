@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: >-
+  This is the code for the paper below. If you use it, please cite the paper.
+type: software
+title: entanglement-bounds
+abstract: >-
+  Converging SDP lower bounds on convex-roof entanglement measures of mixed states, and LOCC
+  conversion criteria from pure to mixed states, from Schur-Weyl duality. Reference
+  implementation of arXiv:2610.37785.
+authors:
+  - family-names: Van Cleemput
+    given-names: Anton
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/AVlyx/EntanglementBounds"
+url: "https://avlyx.github.io/EntanglementBounds/"
+keywords:
+  - entanglement
+  - convex roof
+  - semidefinite programming
+  - Schur-Weyl duality
+  - LOCC
+  - quantum information
+preferred-citation:
+  type: article
+  title: "Entanglement measures and LOCC conversion criteria from Schur–Weyl duality"
+  authors:
+    - family-names: van Cleemput
+      given-names: Anton
+    - family-names: Gühne
+      given-names: Otfried
+    - family-names: Rico
+      given-names: Albert
+  year: 2026
+  doi: 10.48550/arXiv.2610.37785
+  url: "https://arxiv.org/abs/2610.37785"

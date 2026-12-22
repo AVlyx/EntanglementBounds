@@ -53,9 +53,11 @@ import numpy as np
 from schur_weyl import SymmetricPolynomial, partitions, schur_polynomials
 
 from .decompositions import Decomposition, _omega_sym, decompose_tensor_power, full_copies
+from .excess import certified_excess, search
+from .functions import vidal_monotone
 from .relaxation import Cut, Relaxation
 from .solvers import default_solver
-from .spectral import _largest_excess, _lattice
+from .spectral import _lattice
 
 Verdict = Literal["impossible", "possible", "inconclusive"]
 
@@ -71,7 +73,8 @@ class LOCCResult:
     sdp_value: float
     r"""The optimal value $s_{k,m}$ of the SDP on the final set of points."""
     excess: float
-    r"""$\sum_j \epsilon_j$, the largest excesses $\max_\alpha (Q_j - t_j E_j)$ found on the simplex."""
+    r"""$\sum_j \epsilon_j$, with $\epsilon_j = \max_\alpha (Q_j - t_j E_j)$: the largest values found by
+    search, or their certified upper bounds when ``certified``."""
     monotones: np.ndarray
     r"""Vidal's monotones $E_j(\psi)$ of the initial state, for $j = 1, \dots, \max(1, r_A - 1)$."""
     weights: np.ndarray
@@ -91,6 +94,8 @@ class LOCCResult:
     """The cvxpy status of the last solve of the bound."""
     problem: cp.Problem | None = field(default=None, repr=False)
     """The last cvxpy problem solved for the bound."""
+    certified: bool = False
+    r"""Whether ``excess`` is proven (``certify=True``) rather than found by search."""
 
     @property
     def impossible(self) -> bool:
@@ -118,6 +123,7 @@ def locc_conversion(
     max_rounds: int = 30,
     samples: int = 20000,
     seed: int = 0,
+    certify: bool = False,
     extract: bool = True,
     rank_iterations: int = 6,
     rank_tol: float = 1e-6,
@@ -148,6 +154,9 @@ def locc_conversion(
         max_rounds: the largest number of SDPs solved for the bound.
         samples: the number of random spectra in each search for the largest excess.
         seed: seed of the random searches.
+        certify: prove the excesses $\epsilon_j$ with `largest_excess` instead of only searching for
+            them, so that ``"impossible"`` is proven (up to the solver's accuracy). Vidal's monotones
+            are linear on the sorted spectra, so this is cheap.
         extract: whether to look for a decomposition proving the conversion possible when the
             bound does not exclude it.
         rank_iterations: the largest number of extra SDPs solved to lower the rank of the
@@ -191,6 +200,7 @@ def locc_conversion(
     solver = solver or default_solver()
 
     points = _lattice(rA, n, resolution)
+    slopes = {j: vidal_monotone(j).gradient for j in js}  # gradients of E_j, for the search
     rounds = 0
     while rounds < max_rounds:
         rounds += 1
@@ -200,7 +210,9 @@ def locc_conversion(
         for i, j in enumerate(js):
             if t[i] <= 0:
                 continue
-            found = _largest_excess(Q[i], lambda X, w=t[i], j=j: w * _vidal(j, X), rA, rng, samples, points)
+            F = lambda X, w=t[i], j=j: w * _vidal(j, X)  # noqa: E731
+            dF = lambda x, w=t[i], j=j: w * slopes[j](x)  # noqa: E731
+            found = search(Q[i], F, rA, rng, samples, points, gradient=dF)
             new.append(found[found[:, -1] > tol, :-1])
         new = np.vstack(new) if new else np.zeros((0, rA))
         if len(new) == 0:
@@ -215,8 +227,20 @@ def locc_conversion(
     for i, j in enumerate(js):
         if t[i] <= 0:
             continue
-        found = _largest_excess(Q[i], lambda X, w=t[i], j=j: w * _vidal(j, X), rA, final_rng, 5 * samples, points)
-        excess += max(0.0, float(found[:, -1].max()) if len(found) else 0.0)
+        F = lambda X, w=t[i], j=j: w * _vidal(j, X)  # noqa: E731
+        dF = lambda x, w=t[i], j=j: w * slopes[j](x)  # noqa: E731
+        found = search(Q[i], F, rA, final_rng, 5 * samples, points, gradient=dF)
+        epsilon = float(found[:, -1].max())
+        if certify:
+            best = int(np.argmax(found[:, -1]))
+            epsilon, _, converged, *_ = certified_excess(Q[i], F, rA, epsilon, found[best, :-1], 1e-9, 200_000)
+            if not converged:
+                warnings.warn(
+                    f"the certificate of epsilon_{j} did not reach 1e-9; it is valid but looser.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+        excess += max(0.0, epsilon)
     s = float(sdp.problem.value)
     value = s - excess
     polynomials = tuple(
@@ -234,6 +258,7 @@ def locc_conversion(
         points=points,
         status=str(sdp.problem.status),
         problem=sdp.problem,
+        certified=certify,
     )
     if value > tol:
         return LOCCResult(verdict="impossible", **common)

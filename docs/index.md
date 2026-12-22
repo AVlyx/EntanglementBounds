@@ -34,17 +34,35 @@ For a symmetric **polynomial** $P$ of the spectrum, written in the basis of Schu
 $P = \sum_\lambda c_\lambda s_\lambda$, weak Schur sampling turns $P$ into an observable on
 copies of $\rho_A$:
 $P(\alpha) = \mathrm{tr}(O_P\, \rho_A^{\otimes n})$ with $O_P = \sum_\lambda \frac{c_\lambda}{f^\lambda}\Pi^\lambda$
-a combination of isotypic projectors. The average over a decomposition is then linear in
+a combination of isotypic projectors. For a decomposition $\{p_i, \psi_i\}$ with reduced
+states $\rho_{A,i}$, the average of a polynomial of degree at most $m$ is then linear in
 
 $$
-\omega_{k} = \sum_i p_i\, |\psi_i\rangle\langle\psi_i|^{\otimes k},
+\omega_{k,m} = \sum_i p_i\, |\psi_i\rangle\langle\psi_i|^{\otimes k} \otimes \rho_{A,i}^{\otimes (m-k)},
 $$
 
-and relaxing $\omega_k$ to a positive operator with the same symmetries, the same marginal
-$\rho$ and positive partial transposes gives an SDP whose value lower bounds $\widehat P(\rho)$.
-The bounds increase with $k$ and converge to $\widehat P(\rho)$ (de Finetti). A cheaper
-variant keeps only Alice's part of some copies. **Non-polynomial** measures are handled by
-finding, inside the same SDP, the best polynomial below $F$ for the given state.
+with $k$ full copies of each $\psi_i$ and $m - k$ extra copies of Alice's part only:
+$\sum_i p_i P(\alpha_i) = \mathrm{tr}\big((O_P \otimes \mathbb{1}_B)\,\omega_{k,m}\big)$. Replacing
+$\omega_{k,m}$ by a variable $\Phi_{k,m}$ that keeps the properties every such operator has gives
+the SDP
+
+$$
+\begin{aligned}
+P_{\mathrm{LB}} = \min_{\Phi_{k,m}}\ & \mathrm{tr}\big((O_P \otimes \mathbb{1}_B)\,\Phi_{k,m}\big) \\
+\text{s.t.}\ & \Phi_{k,m} \succeq 0, \quad \text{the } k \text{ full copies are Bose symmetric}, \\
+& \mathrm{tr}_{\text{all but one full copy}}\,\Phi_{k,m} = \rho, \\
+& \mathrm{tr}_B\,\Phi_{k,m} \text{ is invariant under permutations of the } m \text{ copies of } A, \\
+& \text{partial transposes of } \Phi_{k,m} \text{ are positive},
+\end{aligned}
+$$
+
+whose value is a lower bound on $\widehat P(\rho)$, since every $\omega_{k,m}$ is feasible. The
+extra copies are cheap, as they only carry Alice's marginal, so polynomials of high degree
+$m$ can be bounded with few full copies $k$. The bounds increase with $k$ and $m$. With
+$m = k$ this is the full hierarchy, whose bounds converge to $\widehat P(\rho)$ as
+$k \to \infty$ (de Finetti); see [The SDP hierarchy](guide/hierarchy.md). **Non-polynomial**
+measures are handled by finding, inside the same SDP, the best polynomial below $F$ for the
+given state.
 
 ## What is in the package
 
@@ -53,6 +71,8 @@ finding, inside the same SDP, the best polynomial below $F$ for the given state.
 | [`SymmetricPolynomial`](guide/polynomials.md) | symmetric polynomials of the spectrum in the Schur basis, their observables $O_P$, conversions from power sums and monomials (from schur-weyl) |
 | [`Relaxation`](reference/relaxation.md), [`polynomial_lower_bound`](reference/relaxation.md#entanglement_bounds.relaxation.polynomial_lower_bound) | the SDP hierarchy at level $(k, m)$, with all the symmetry reductions of the paper |
 | [`spectral_lower_bound`](reference/spectral.md) | bounds for non-polynomial measures: entanglement of formation, Vidal's monotones, Rényi entropies |
+| [`largest_excess`](guide/nonpolynomial.md#the-excess-epsilon) | the excess of a polynomial over a function, searched or proven, so that the non-polynomial bounds are proofs |
+| [`roof_upper_bound`](guide/upper-bounds.md) | upper bounds on convex roofs, by gradient descent over decompositions |
 | [`locc_conversion`](guide/locc.md) | whether a pure state converts into a mixed state by LOCC, with a certificate either way |
 | [`extract_decomposition`](reference/decompositions.md) | decompositions of the state extracted from a solved relaxation |
 | [`QICS`](reference/solvers.md) | a cvxpy interface to the QICS interior-point solver, the default |
@@ -81,7 +101,7 @@ spectral_lower_bound(rho, (2, 2), entanglement_entropy, k=2, m=4).value
 Continue with [Getting started](getting-started.md).
 
 !!! note "Scope"
-    This release covers the lower bounds of the paper: the full and the simplified
-    hierarchy, the non-polynomial extension, and the LOCC conversion test with both of its
-    certificates, including the extraction of decompositions it relies on. The upper bounds
-    on convex roofs are not included yet.
+    This release covers the methods of the paper: the full and the simplified hierarchy, the
+    non-polynomial extension with a proven excess $\epsilon$, the upper bounds from
+    decompositions (extracted from the SDP or found by gradient descent), and the LOCC
+    conversion test with both of its certificates.

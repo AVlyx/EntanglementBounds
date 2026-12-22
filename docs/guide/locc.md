@@ -125,8 +125,10 @@ $$
 `value` is $s_{k,m} - \sum_j \epsilon_j$ and `excess` is $\sum_j \epsilon_j$. The points
 $\alpha_g$ are chosen by the same cutting planes as in `spectral_lower_bound`: points are added
 wherever some $Q_j - t_j E_j$ is positive, and $\epsilon_j$ comes from a final, independent
-search. As there, this search is numerical evidence, not a proof. The certificate is valid at
-every level, including $k = 1$.
+search. As there, this search is numerical evidence, not a proof, unless `certify=True`, which
+proves each $\epsilon_j$ with [`largest_excess`](nonpolynomial.md#the-excess-epsilon). Vidal's
+monotones are linear on the sorted spectra, so this is cheap. The certificate is valid at every
+level, including $k = 1$.
 
 Two details differ from Eq. (55):
 

@@ -1,0 +1,30 @@
+{
+  "title": "entanglement-bounds: code for \"Entanglement measures and LOCC conversion criteria from Schur–Weyl duality\"",
+  "upload_type": "software",
+  "description": "<p>Reference implementation of the semidefinite programs in A. van Cleemput, O. Gühne and A. Rico, <em>Entanglement measures and LOCC conversion criteria from Schur–Weyl duality</em>, arXiv:2610.37785 (2026).</p><p>It computes converging lower bounds on convex-roof entanglement measures of mixed states, through an SDP hierarchy over the entanglement spectra of their decompositions, and decides whether a pure state can be converted into a mixed state by LOCC.</p><p>Documentation: <a href=\"https://avlyx.github.io/EntanglementBounds/\">https://avlyx.github.io/EntanglementBounds/</a></p>",
+  "creators": [
+    {
+      "name": "Van Cleemput, Anton"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "entanglement",
+    "convex roof",
+    "semidefinite programming",
+    "Schur-Weyl duality",
+    "LOCC",
+    "quantum information"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.48550/arXiv.2610.37785",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://avlyx.github.io/EntanglementBounds/",
+      "relation": "isDocumentedBy"
+    }
+  ]
+}

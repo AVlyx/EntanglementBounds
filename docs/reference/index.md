@@ -11,6 +11,10 @@ Everything below is importable from the top-level package, `from entanglement_bo
 | [`BoundResult`](relaxation.md#entanglement_bounds.relaxation.BoundResult) | Value, solver status and cvxpy problem of one bound. |
 | [`spectral_lower_bound`](spectral.md#entanglement_bounds.spectral.spectral_lower_bound) | Lower bound on the convex roof of any symmetric function of the spectrum. |
 | [`SpectralBound`](spectral.md#entanglement_bounds.spectral.SpectralBound) | Value, polynomial and diagnostics of a spectral bound. |
+| [`largest_excess`](excess.md#entanglement_bounds.excess.largest_excess) | The excess $\epsilon = \max_\alpha (P - F)$ of a polynomial over a function, searched or proven. |
+| [`Excess`](excess.md#entanglement_bounds.excess.Excess) | The excess found, where, and its certified bound. |
+| [`roof_upper_bound`](upper.md#entanglement_bounds.upper.roof_upper_bound) | Upper bound on a convex roof, by gradient descent over decompositions. |
+| [`UpperBound`](upper.md#entanglement_bounds.upper.UpperBound) | Value and decomposition of an upper bound. |
 | [`locc_conversion`](locc.md#entanglement_bounds.locc.locc_conversion) | Whether a pure state converts into a mixed state by LOCC: impossible, possible or inconclusive. |
 | [`LOCCResult`](locc.md#entanglement_bounds.locc.LOCCResult) | Verdict, certificates and diagnostics of the LOCC test. |
 | [`extract_decomposition`](decompositions.md#entanglement_bounds.decompositions.extract_decomposition) | A decomposition of $\rho$ extracted from a solved relaxation ($k \ge 3$). |

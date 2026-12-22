@@ -21,6 +21,9 @@ The main entry points:
   polynomial of the spectrum, written in the Schur basis with `SymmetricPolynomial` (from schur-weyl);
 * `spectral_lower_bound`: non-polynomial functions such as the entanglement entropy
   (giving the entanglement of formation) or Vidal's monotones;
+* `largest_excess`: the excess $\epsilon = \max_\alpha (P - F)$ of a polynomial over a function,
+  found by search or proven for concave $F$;
+* `roof_upper_bound`: upper bounds on convex roofs, by gradient descent over decompositions;
 * `locc_conversion`: certificates that a pure state can or cannot be converted into a
   mixed state by LOCC, and `extract_decomposition` for the decompositions behind them;
 * `QICS`: a cvxpy interface to the interior-point solver used by default.
@@ -41,6 +44,7 @@ numbers, Schur polynomials and the `SymmetricPolynomial` class) comes from [schu
 """
 
 from .decompositions import Decomposition, extract_decomposition
+from .excess import Excess, largest_excess
 from .functions import entanglement_entropy, renyi_entropy, vidal_monotone
 from .locc import LOCCResult, locc_conversion
 from .polynomials import (
@@ -53,26 +57,31 @@ from .polynomials import (
 from .relaxation import BoundResult, Relaxation, polynomial_lower_bound
 from .solvers import QICS, default_solver
 from .spectral import SpectralBound, spectral_lower_bound
+from .upper import UpperBound, roof_upper_bound
 
 __version__ = "0.1.0"
 
 __all__ = [
     "BoundResult",
     "Decomposition",
+    "Excess",
     "LOCCResult",
     "QICS",
     "Relaxation",
     "SpectralBound",
     "SymmetricPolynomial",
+    "UpperBound",
     "default_solver",
     "elementary_symmetric",
     "entanglement_entropy",
     "extract_decomposition",
+    "largest_excess",
     "linear_entropy",
     "locc_conversion",
     "polynomial_lower_bound",
     "power_sum",
     "renyi_entropy",
+    "roof_upper_bound",
     "schmidt_witness",
     "spectral_lower_bound",
     "vidal_monotone",

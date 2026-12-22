@@ -22,6 +22,11 @@ state. This package bounds the convex roof from below:
   entropies or Vidal's monotones, by optimizing over polynomials below the function;
 - for the **Schmidt number**, through the roof of elementary symmetric polynomials.
 
+The excess $\epsilon = \max (P - F)$ of the polynomials over the functions they bound can be
+**proven** rather than only searched for (for concave $F$), so that the bounds are proofs. Convex
+roofs are also bounded from **above**, by explicit decompositions found by gradient descent or
+extracted from the SDP solution.
+
 It also decides whether a pure state **can be converted into a mixed state by LOCC**: impossible,
 certified by the joint SDP over all of Vidal's monotones, or possible, certified by a
 decomposition of the target extracted from the SDP solution.
@@ -69,8 +74,6 @@ The documentation is built with [zensical](https://zensical.org):
 pip install -e ".[docs]"
 zensical serve
 ```
-
-Not included yet: the upper bounds on convex roofs.
 
 ## Citing
 
