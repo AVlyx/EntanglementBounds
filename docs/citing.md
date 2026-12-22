@@ -17,5 +17,21 @@ If this package is useful in your research, please cite the paper:
 }
 ```
 
+## Citing the software
+
+The code is archived on Zenodo. To cite the exact version you used, take its DOI from
+[the Zenodo record](https://doi.org/10.5281/zenodo.25543565), which always leads to the latest version; for v0.1.0:
+
+```bibtex
+@software{VanCleemput2026entanglementbounds,
+  title     = {entanglement-bounds},
+  author    = {Van Cleemput, Anton and G{\"u}hne, Otfried and Rico, Albert},
+  year      = {2026},
+  version   = {v0.1.0},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25543566},
+}
+```
+
 The representation theory is done with [schur-weyl](https://github.com/AVlyx/schur-weyl), and
 the SDPs are solved with [QICS](https://github.com/kerry-he/qics) by default.

@@ -1,5 +1,7 @@
 # entanglement-bounds
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25543565.svg)](https://doi.org/10.5281/zenodo.25543565)
+
 Converging lower bounds on entanglement measures of mixed states, from a semidefinite
 programming hierarchy over the entanglement spectra of their decompositions.
 
@@ -86,6 +88,20 @@ zensical serve
   archivePrefix = {arXiv},
   primaryClass  = {quant-ph},
   doi           = {10.48550/arXiv.2610.37785},
+}
+```
+
+The code is archived on Zenodo. To cite the exact version you used, take its DOI from
+[the Zenodo record](https://doi.org/10.5281/zenodo.25543565), which always leads to the latest version; for v0.1.0:
+
+```bibtex
+@software{VanCleemput2026entanglementbounds,
+  title     = {entanglement-bounds},
+  author    = {Van Cleemput, Anton and G{\"u}hne, Otfried and Rico, Albert},
+  year      = {2026},
+  version   = {v0.1.0},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25543566},
 }
 ```
 
