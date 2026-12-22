@@ -40,7 +40,7 @@ theory comes from [schur-weyl](https://github.com/AVlyx/schur-weyl).
 ## Installation
 
 ```bash
-pip install git+https://github.com/AVlyx/EntanglementBounds
+pip install entanglement-bounds
 ```
 
 Python ≥ 3.11. This needs `schur-weyl` ≥ 1.1.1.
@@ -107,4 +107,4 @@ The code is archived on Zenodo. To cite the exact version you used, take its DOI
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](https://github.com/AVlyx/EntanglementBounds/blob/main/LICENSE).

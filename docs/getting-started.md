@@ -5,7 +5,7 @@
 Requires Python ≥ 3.11.
 
 ```bash
-pip install git+https://github.com/AVlyx/EntanglementBounds
+pip install entanglement-bounds
 ```
 
 This installs [numpy](https://numpy.org), [scipy](https://scipy.org),

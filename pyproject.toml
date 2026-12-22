@@ -4,14 +4,24 @@ build-backend = "hatchling.build"
 
 [project]
 name = "entanglement-bounds"
-version = "0.1.0"
+version = "0.1.1"
 description = "Converging SDP lower bounds on entanglement measures of mixed states, from Schur-Weyl duality"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Anton Van Cleemput" }, { name = "Otfried Gühne" }, { name = "Albert Rico" }]
-keywords = ["entanglement", "convex roof", "semidefinite programming", "Schur-Weyl duality", "quantum information"]
+authors = [
+  { name = "Anton Van Cleemput" },
+  { name = "Otfried Gühne" },
+  { name = "Albert Rico" },
+]
+keywords = [
+  "entanglement",
+  "convex roof",
+  "semidefinite programming",
+  "Schur-Weyl duality",
+  "quantum information",
+]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Topic :: Scientific/Engineering :: Physics",
@@ -33,6 +43,9 @@ docs = ["zensical", "mkdocstrings-python"]
 Homepage = "https://github.com/AVlyx/EntanglementBounds"
 Documentation = "https://avlyx.github.io/EntanglementBounds/"
 Paper = "https://arxiv.org/abs/2610.37785"
+
+[tool.hatch.build.targets.sdist]
+exclude = [".claude"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/entanglement_bounds"]
