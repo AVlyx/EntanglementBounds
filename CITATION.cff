@@ -20,16 +20,7 @@ authors:
     given-names: Albert
     affiliation: "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
     orcid: "https://orcid.org/0000-0001-8211-499X"
-version: 0.1.0
-date-released: "2026-12-22"
 doi: 10.5281/zenodo.25543565
-identifiers:
-  - type: doi
-    value: 10.5281/zenodo.25543565
-    description: All versions (leads to the latest)
-  - type: doi
-    value: 10.5281/zenodo.25543566
-    description: Version 0.1.0
 license: MIT
 repository-code: "https://github.com/AVlyx/EntanglementBounds"
 url: "https://avlyx.github.io/EntanglementBounds/"

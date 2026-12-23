@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "entanglement-bounds"
-version = "0.1.1"
+version = "0.1.2"
 description = "Converging SDP lower bounds on entanglement measures of mixed states, from Schur-Weyl duality"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -45,6 +45,8 @@ The representation theory (isotypic projectors, the Schur transform, characters,
 numbers, Schur polynomials and the `SymmetricPolynomial` class) comes from [schur-weyl](https://github.com/AVlyx/schur-weyl).
 """
 
+from importlib.metadata import version as _version
+
 from .decompositions import (
     Decomposition,
     decompose_tensor_power,
@@ -67,7 +69,7 @@ from .solvers import QICS, default_solver
 from .spectral import SpectralBound, spectral_lower_bound
 from .upper import UpperBound, roof_upper_bound
 
-__version__ = "0.1.0"
+__version__ = _version("entanglement-bounds")  # written only in pyproject.toml
 
 __all__ = [
     "BoundResult",
